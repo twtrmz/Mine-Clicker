@@ -1,0 +1,3803 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ASCII Cellar Clicker++ (Raretés • Zones • Lore • Branching)</title>
+  <style>
+    :root { color-scheme: dark; }
+    body{
+      margin:0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      background:#0b0e14; color:#d6deeb;
+    }
+    .wrap{ max-width:1180px; margin:0 auto; padding:16px; display:grid; gap:12px; }
+    .card{
+      border:1px solid #263042; border-radius:14px; background:#0f1420;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+      padding:12px;
+    }
+    .row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .tabs{ display:flex; gap:8px; flex-wrap:wrap; }
+    .tabbtn{
+      border:1px solid #344055; background:#121a2f; color:#d6deeb;
+      padding:8px 10px; border-radius:999px; cursor:pointer; user-select:none;
+    }
+    .tabbtn.active{ background:#1a2a48; border-color:#4b5a78; }
+    button{
+      border:1px solid #344055; background:#152038; color:#d6deeb;
+      padding:10px 12px; border-radius:12px; cursor:pointer;
+      transition: transform .02s ease, background .15s ease;
+      user-select:none;
+    }
+    button:hover{ background:#1a2a48; }
+    button:active{ transform: translateY(1px); }
+    button:disabled{ opacity:.55; cursor:not-allowed; }
+    .pill{
+      border:1px solid #344055; background:#111a2c; border-radius:999px;
+      padding:6px 10px;
+    }
+    .muted{ color:#90a4c3; }
+    .small{ font-size: 12px; }
+    .grid2{ display:grid; gap:12px; grid-template-columns: 1.2fr .8fr; }
+    .grid3{ display:grid; gap:12px; grid-template-columns: 1fr 1fr 1fr; }
+    pre{
+      margin:0; padding:12px; border-radius:12px; background:#0b1020;
+      border:1px solid #263042; overflow:auto; line-height:1.15;
+      min-height: 260px;
+      white-space: pre;
+    }
+    h2,h3,h4{ margin:.2rem 0 .6rem 0; }
+    .section{ display:none; }
+    .section.active{ display:block; }
+    .hr{ height:1px; background:#263042; margin:10px 0; }
+    textarea{
+      width:100%; box-sizing:border-box; border-radius:12px; border:1px solid #344055;
+      background:#0b1020; color:#d6deeb; padding:10px; font-family: inherit;
+    }
+    input{
+      border:1px solid #344055; background:#0b1020; color:#d6deeb; border-radius:12px;
+      padding:10px; font-family:inherit;
+      box-sizing:border-box;
+    }
+    select{
+      border:1px solid #344055; background:#0b1020; color:#d6deeb; border-radius:12px;
+      padding:10px; font-family:inherit;
+    }
+    .toast{
+      position: fixed; right: 14px; bottom: 14px; display:flex; flex-direction:column; gap:8px; z-index:50;
+    }
+    .toast > div{
+      border:1px solid #344055; background:#111a2c; border-radius:12px;
+      padding:10px 12px; max-width: 420px;
+      box-shadow: 0 12px 28px rgba(0,0,0,.45);
+      animation: pop .18s ease-out;
+    }
+    @keyframes pop{ from{ transform: translateY(8px); opacity:.0 } to{ transform: translateY(0); opacity:1 } }
+
+    .modal{
+      position: fixed; inset: 0; background: rgba(0,0,0,.55);
+      display:none; align-items:center; justify-content:center; z-index:60;
+      padding: 16px;
+    }
+    .modal.active{ display:flex; }
+    .modalbox{
+      width: min(720px, 100%); border-radius: 16px; border:1px solid #344055;
+      background:#0f1420; box-shadow: 0 18px 60px rgba(0,0,0,.6);
+      padding: 14px;
+    }
+    .modalbox h3{ margin: 0 0 8px 0; }
+    .modalbox .choices{ display:flex; gap:10px; flex-wrap:wrap; margin-top: 10px; }
+
+    @media (max-width: 980px){
+      .grid2{ grid-template-columns: 1fr; }
+      .grid3{ grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <h2>ASCII Cellar Clicker++</h2>
+        <div class="muted small">Raretés de bouteilles (collection), zones, lore, events à embranchements, équipement puissant via revente des cuvées rares.</div>
+      </div>
+      <div class="row">
+        <span class="pill" id="pillLevel">Niveau 1</span>
+        <span class="pill" id="pillTitle">Apprenti</span>
+        <span class="pill">💠 Essence : <b id="pillEssence">0</b></span>
+        <span class="pill">🧷 Corks : <b id="pillCorks">0</b></span>
+        <span class="pill">🔱 Sigils : <b id="pillSigils">0</b></span>
+        <span class="pill">📣 Réputation : <b id="pillRep">0</b></span>
+        <span class="pill">🗺️ Zone : <b id="pillZone">—</b></span>
+      </div>
+    </div>
+
+    <div style="height:10px"></div>
+
+    <div class="tabs" id="tabs"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div class="row">
+          <button id="btnClick" style="font-weight:700">🍾 Récolter</button>
+          <button id="btnBigClick">💥 Coup de main</button>
+          <button id="btnBoss" title="Débloqué via Talents / Niveau">👹 Boss</button>
+          <button id="btnZoneQuick" title="Changer rapidement de zone (si débloquées)">🗺️ Zone</button>
+        </div>
+        <div class="row">
+          <button id="btnPause">⏸️ Pause</button>
+          <button id="btnReset" title="Reset complet">🧨 Reset</button>
+        </div>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <div class="row">
+        <span class="pill">🍾 Bouteilles (monnaie) : <b id="statBottles">0</b></span>
+        <span class="pill">🖱️ /clic : <b id="statPerClick">1</b></span>
+        <span class="pill">⏱️ /s : <b id="statPerSec">0</b></span>
+        <span class="pill">📈 Mult : <b id="statMult">1.00×</b></span>
+        <span class="pill">✨ XP : <b id="statXP">0</b>/<b id="statXPNext">25</b></span>
+        <span class="pill">🧠 Points talents : <b id="statTP">0</b></span>
+      </div>
+
+      <div style="height:10px"></div>
+      <pre id="ascii"></pre>
+
+      <div style="height:10px"></div>
+      <div class="muted small" id="hintLine"></div>
+    </div>
+
+    <div class="card">
+      <h3>Journal</h3>
+      <pre id="log" style="min-height: 360px;"></pre>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="card section active" id="sec_upgrades">
+      <h3>Upgrades</h3>
+      <div class="muted small">La base : clic / auto / flags. Ajout : boosts de drop (collection) & réputation.</div>
+      <div style="height:10px"></div>
+      <div id="upgrades"></div>
+    </div>
+
+    <div class="card section" id="sec_quests">
+      <h3>Quêtes</h3>
+      <div class="muted small">Slots : <b id="questSlots">3</b>. Ajout : quêtes “collection” + quêtes boss.</div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <button id="btnNewQuest">📜 Nouvelle quête</button>
+        <button id="btnRerollQuest">🔁 Reroll (coûte)</button>
+      </div>
+
+      <div class="hr"></div>
+
+      <h4>📑 Contrats</h4>
+      <div class="muted small">3 objectifs. Termine tout pour un coffre, puis un nouveau contrat est généré immédiatement.</div>
+      <div style="height:10px"></div>
+      <div id="daily"></div>
+
+      <div class="hr"></div>
+      <div id="quests"></div>
+    </div>
+
+    <div class="card section" id="sec_talents">
+      <h3>Talents</h3>
+      <div class="muted small">Débloque zones, boss, drop, offline cap, discounts, etc.</div>
+      <div style="height:10px"></div>
+      <div id="talents"></div>
+    </div>
+
+    <div class="card section" id="sec_zones">
+      <h3>Zones</h3>
+      <div class="muted small">Chaque zone modifie les drops (collection), les events, et parfois les boss. Certaines zones sont risquées… mais très rentables.</div>
+      <div style="height:10px"></div>
+      <pre id="map" style="min-height:220px"></pre>
+      <div style="height:10px"></div>
+      <div id="zones"></div>
+    </div>
+
+    
+    <div class="card section" id="sec_story">
+      <h3>Histoire</h3>
+      <div class="muted small">
+        Chapitres, choix, PNJ et progression du lore. Certaines mécaniques se débloquent ici (perks, rumeurs, zones).
+      </div>
+      <div class="hr"></div>
+
+      <h4>📚 Chapitres</h4>
+      <div class="muted small">Avance en niveau, explore les zones, vaincs des boss, trouve des cuvées rares…</div>
+      <div style="height:10px"></div>
+      <div id="chapters"></div>
+
+      <div class="hr"></div>
+
+      <h4>👹 Bestiaire des boss</h4><div class="muted small">Phases + loot uniques (reliques).</div><div style="height:10px"></div><div id="bestiary"></div><div class="hr"></div>
+
+      <h4>🧑‍🤝‍🧑 PNJ & Affinité</h4>
+      <div class="muted small">Tes choix d’events influencent des personnages. Ils débloquent des bonus permanents (gardés au prestige).</div>
+      <div style="height:10px"></div>
+      <div id="npcs"></div>
+
+      <div class="hr"></div>
+
+      <h4>📌 Objectifs de lore</h4>
+      <div class="muted small">Mini-objectifs narratifs (récompenses : rep/corks/pity/codex).</div>
+      <div style="height:10px"></div>
+      <div id="storyObjectives"></div>
+    </div>
+
+
+    <div class="card section" id="sec_collection">
+      <h3>Collection</h3>
+      <div class="muted small">Tu peux drop des bouteilles “collection” de raretés différentes (jusqu’à <b>Iconique</b>). Elles se revendent contre des Corks / Sigils, ou servent à crafter du matos puissant.</div>
+      <div class="hr"></div>
+
+      <h4>📦 Compteur</h4>
+      <div id="collectionStats"></div>
+
+      <div class="hr"></div>
+
+      <h4>🏛️ Cuvées iconiques (très faible drop)</h4>
+      <div class="muted small">Pitié (soft-pity) activée : plus tu farm sans drop iconique, plus la probabilité monte un peu.</div>
+      <div style="height:10px"></div>
+      <div id="iconicList"></div>
+
+      <div class="hr"></div>
+
+      <h4>🧾 Bouteilles possédées</h4>
+      <div class="muted small">Vue complète de ta collection (avec recherche + filtres). Le détail est aussi visible dans <b>Craft → Maison des Enchères</b>.</div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <input id="colSearch" placeholder="Rechercher une bouteille…" style="min-width:240px; flex: 1 1 240px" />
+        <select id="colScope" style="min-width:190px">
+          <option value="owned">Possédées</option>
+          <option value="all">Catalogue complet</option>
+        </select>
+        <select id="colRarity" style="min-width:200px">
+          <option value="all">Toutes raretés</option>
+          <option value="common">Commune</option>
+          <option value="uncommon">Sélection</option>
+          <option value="rare">Rare</option>
+          <option value="epic">Épique</option>
+          <option value="legendary">Légendaire</option>
+          <option value="iconic">Iconique</option>
+        </select>
+      </div>
+      <div style="height:10px"></div>
+      <div id="collectionList"></div>
+
+      <div class="hr"></div>
+
+      <div class="hr"></div>
+
+      <h4>🎴 Sets de collection</h4>
+      <div class="muted small">Complète des ensembles pour obtenir des bonus permanents (même après Prestige).</div>
+      <div style="height:10px"></div>
+      <div id="setList"></div>
+
+      <div class="hr"></div>
+
+      <h4>📖 Codex (Lore)</h4>
+      <div class="muted small">Se débloque en visitant des zones, via events à choix, et via certaines cuvées rares.</div>
+      <div style="height:10px"></div>
+      <div id="codex"></div>
+    </div>
+
+    <div class="card section" id="sec_craft">
+      <h3>Craft & Équipements</h3>
+      <div class="muted small">Équipements permanents (gardés au prestige). Ajout : équipements “sigils” très puissants.</div>
+      <div style="height:10px"></div>
+
+      <h4>🎒 Inventaire (matériaux)</h4>
+      <div id="inventory"></div>
+
+      <div class="hr"></div>
+
+      <h4>🧩 Équipements</h4>
+      <div class="muted small">Slots : 1 charme, 1 gants, 1 engrenage. Les bonus s’additionnent au mult.</div>
+      <div style="height:10px"></div>
+      <div id="equip"></div>
+
+      <div class="hr"></div>
+
+      <h4>🛠️ Recettes</h4>
+      <div id="craft"></div>
+
+      <div class="hr"></div>
+
+      <h4>🏛️ Maison des Enchères</h4>
+      <div class="muted small">Vends tes bouteilles “collection” contre Corks / Sigils, puis achète des équipements mythiques.</div>
+      <div style="height:10px"></div>
+      <div id="auction"></div>
+    </div>
+
+    <div class="card section" id="sec_prestige">
+      <h3>Prestige</h3>
+      <div class="muted small">“Distiller l’Essence” reset ta run, mais tu gardes <b>Essence</b>, <b>Talents</b>, <b>Équipements</b>, <b>Succès</b>, <b>Collection</b>, <b>Codex</b>.</div>
+      <div class="hr"></div>
+      <div id="prestige"></div>
+    </div>
+
+    
+<div class="card section" id="sec_conseq">
+  <h3>Conséquences</h3>
+  <div class="muted small">
+    Ici, tu vois exactement ce que <b>Marché</b>, <b>Rumeur</b> et <b>Malédiction</b> font au jeu, et comment les influencer.
+  </div>
+  <div class="hr"></div>
+
+  <h4>📌 État actuel</h4>
+  <div id="conseqState"></div>
+
+  <div class="hr"></div>
+
+  <h4>⚙️ Effets</h4>
+  <div id="conseqEffects"></div>
+
+  <div class="hr"></div>
+
+  <h4>🛠️ Actions</h4>
+  <div class="muted small">Tu peux corriger une trajectoire (ça coûte quelque chose). Les coûts montent légèrement.</div>
+  <div style="height:10px"></div>
+  <div id="conseqActions"></div>
+
+  <div class="hr"></div>
+
+  <h4>🔓 Déblocages</h4>
+  <div id="conseqUnlocks"></div>
+</div>
+
+<div class="card section" id="sec_stats">
+
+      <h3>Stats</h3>
+      <div id="stats"></div>
+      <div class="hr"></div>
+      <h3>Succès</h3>
+      <div id="achievements"></div>
+    </div>
+
+    <div class="card section" id="sec_save">
+      <h3>Sauvegarde / Export / Import</h3>
+      <div class="row">
+        <button id="btnSave">💾 Sauvegarder</button>
+        <button id="btnExport">📦 Export JSON</button>
+        <button id="btnImport">📥 Import JSON</button>
+      </div>
+      <div style="height:10px"></div>
+      <textarea id="io" rows="9" placeholder="Ici apparaît l'export JSON, ou colle ton import…"></textarea>
+      <div class="muted small" style="margin-top:8px">
+        Auto-save toutes les 10s. Offline cap : 6h + talents/upgrade.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="modal">
+  <div class="modalbox">
+    <h3 id="modalTitle">—</h3>
+    <div class="muted" id="modalText">—</div>
+    <div class="choices" id="modalChoices"></div>
+    <div class="muted small" style="margin-top:10px" id="modalHint"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const VERSION = "1.6.1";
+  const SAVE_KEY = "ascii_cellar_clicker_plus_save_v2";
+  const $ = (id) => document.getElementById(id);
+
+  const fmt = (n) => Math.floor(n).toLocaleString("fr-FR");
+  const clamp = (n,a,b) => Math.max(a, Math.min(b,n));
+  const rand = (a,b) => Math.floor(a + Math.random()*(b-a+1));
+  const pick = (arr) => arr[Math.floor(Math.random()*arr.length)];
+
+  const Titles = [
+    { at: 1,  name: "Apprenti" },
+    { at: 4,  name: "Remueur" },
+    { at: 8,  name: "Maître de cave" },
+    { at: 14, name: "Alchimiste du Brut" },
+    { at: 22, name: "Seigneur des Bulles" },
+    { at: 35, name: "Distillateur d’Essence" },
+  ];
+
+  // ---------- Rarity System (Collection Bottles) ----------
+  const BottleRarities = [
+    { id:"common",    label:"Commune",     emoji:"🍾", baseP: 0.040,  corks: 2,    sigils:0 },
+    { id:"uncommon",  label:"Sélection",   emoji:"🥂", baseP: 0.012,  corks: 7,    sigils:0 },
+    { id:"rare",      label:"Rare",        emoji:"✨", baseP: 0.0028, corks: 25,   sigils:0 },
+    { id:"epic",      label:"Épique",      emoji:"💎", baseP: 0.00055,corks: 90,   sigils:0 },
+    { id:"legendary", label:"Légendaire",  emoji:"👑", baseP: 0.00009,corks: 350,  sigils:1 },
+    { id:"iconic",    label:"Iconique",    emoji:"🏛️", baseP: 0.000012,corks: 1200,sigils:8 },
+  ];
+
+  // fictional-but-credible iconic cuvées (wine + Champagne great years)
+  const BottlePool = {
+    common: [
+      "Brut de cave — Base",
+      "Blanc de blancs — Jeune",
+      "Pinot noir — Coteaux",
+      "Rosé de saignée — Atelier",
+      "Vin tranquille — Réserve",
+      "Assemblage — Maison",
+      "Brut Nature — Essai"
+    ],
+    uncommon: [
+      "Cuvée Parcellaire — Craie fine",
+      "Blanc de blancs — Vigne haute",
+      "Meunier — Vieilles vignes",
+      "Rosé — Notes de cerise",
+      "Coteaux — Fruit noir",
+      "Réserve — Barrique légère"
+    ],
+    rare: [
+      "Millésime — Année solaire",
+      "Cuvée de terroir — Côte claire",
+      "Barrique — Toast subtil",
+      "Extra-Brut — Tranchant",
+      "Saignée — Éclat rubis"
+    ],
+    epic: [
+      "Grand Parcellaire — Monocru",
+      "Vieilles vignes — Sélection maître",
+      "Cuvée “Craie & Vent” — Limitée",
+      "Millésime — Sur lies longues"
+    ],
+    legendary: [
+      "Champagne — 1996 (année mythe)",
+      "Champagne — 2002 (harmonie)",
+      "Champagne — 2008 (tension parfaite)",
+      "Bordeaux — 1982 (légende)",
+      "Bourgogne — 1990 (grâce)"
+    ],
+    iconic: [
+      "Champagne — 1990 (pureté iconique)",
+      "Champagne — 1996 (icône absolue)",
+      "Champagne — 2002 (icône d’équilibre)",
+      "Champagne — 2008 (icône de tension)",
+      "Bordeaux — 1961 (temps figé)",
+      "Bourgogne — 1945 (mythe vivant)",
+      "Tokaj — 1972 (or liquide)",
+      "Porto — 1977 (ténèbres sucrées)"
+    ]
+  };
+
+  function rarityByItem(name){
+    for (const r of BottleRarities){
+      if ((BottlePool[r.id] || []).includes(name)) return r;
+    }
+    return BottleRarities[0];
+  }
+
+  // ---------- Collection Sets ----------
+  const CollectionSets = [
+    {
+      id:"set_chalk",
+      title:"Trilogie de Craie",
+      items:[
+        "Cuvée Parcellaire — Craie fine",
+        "Cuvée “Craie & Vent” — Limitée",
+        "Grand Parcellaire — Monocru"
+      ],
+      bonus:{ collect:0.05 },
+      desc:"+5% chance de drop 'collection'."
+    },
+    {
+      id:"set_tension",
+      title:"Tension & Tranchant",
+      items:[
+        "Extra-Brut — Tranchant",
+        "Champagne — 2008 (tension parfaite)",
+        "Champagne — 2008 (icône de tension)"
+      ],
+      bonus:{ auto:0.06 },
+      desc:"+6% production auto (/s)."
+    },
+    {
+      id:"set_pantheon",
+      title:"Panthéon du Temps",
+      items:[
+        "Bordeaux — 1961 (temps figé)",
+        "Bourgogne — 1945 (mythe vivant)",
+        "Tokaj — 1972 (or liquide)"
+      ],
+      bonus:{ rep:0.10, sigilChance:0.04 },
+      desc:"+10% gains de réputation, +4% chance bonus sigil (ventes haut niveau)."
+    }
+  ];
+
+  function hasBottle(name){ return (S.collection[name]||0) > 0; }
+  function setCompleted(set){ return set.items.every(hasBottle); }
+
+  function setAutoBonus(){ return CollectionSets.filter(setCompleted).reduce((a,s)=>a+(s.bonus.auto||0),0); }
+  function setCollectBonus(){ return CollectionSets.filter(setCompleted).reduce((a,s)=>a+(s.bonus.collect||0),0); }
+  function setRepBonus(){ return CollectionSets.filter(setCompleted).reduce((a,s)=>a+(s.bonus.rep||0),0); }
+  function setSigilBonusChance(){ return CollectionSets.filter(setCompleted).reduce((a,s)=>a+(s.bonus.sigilChance||0),0); }
+
+  // ---------- Zones ----------
+  const Zones = [
+    {
+      id:"z_entry",
+      name:"Couloir d'entrée",
+      desc:"Début. Drops standard. Events calmes.",
+      unlock: s => true,
+      mods: { drop:{common:1,uncommon:1,rare:1,epic:1,legendary:1,iconic:1}, click:1.00, sec:1.00, eventFreq:1.00, risk:0 },
+      loreId:"l_entry"
+    },
+    {
+      id:"z_chalk",
+      name:"Galerie de craie",
+      desc:"+Rare/Epic légèrement. Events “archives”.",
+      unlock: s => s.level >= 6,
+      mods: { drop:{common:0.92,uncommon:1.05,rare:1.20,epic:1.25,legendary:1.10,iconic:1.00}, click:1.02, sec:1.00, eventFreq:0.92, risk:0.05 },
+      loreId:"l_chalk"
+    },
+    {
+      id:"z_vault",
+      name:"Coffre des millésimes",
+      desc:"+Epic/Legendary. Boss plus souvent.",
+      unlock: s => s.level >= 12 || s.prestige.times >= 1,
+      mods: { drop:{common:0.80,uncommon:0.95,rare:1.10,epic:1.60,legendary:1.45,iconic:1.15}, click:1.01, sec:1.04, eventFreq:1.05, risk:0.08 },
+      loreId:"l_vault"
+    },
+    {
+      id:"z_salon",
+      name:"Salon des importateurs",
+      desc:"+Legendary/Iconic un peu. Réputation utile.",
+      unlock: s => s.reputation >= 50,
+      mods: { drop:{common:0.88,uncommon:1.10,rare:1.15,epic:1.25,legendary:1.70,iconic:1.35}, click:1.03, sec:1.02, eventFreq:0.90, risk:0.03 },
+      loreId:"l_salon"
+    },
+    {
+      id:"z_catacombs",
+      name:"Catacombes interdites",
+      desc:"+Iconic, mais events dangereux. High risk / high reward.",
+      unlock: s => s.prestige.essence >= 20 || (s.achievements["a7"] && s.level >= 20),
+      mods: { drop:{common:0.70,uncommon:0.85,rare:1.10,epic:1.40,legendary:1.65,iconic:2.20}, click:0.98, sec:1.08, eventFreq:1.18, risk:0.18 },
+      loreId:"l_catacombs"
+    },
+  ];
+
+  const ZoneMap = `
+                 ┌──────────────────────────────┐
+                 │        ASCII CAVE MAP        │
+                 ├──────────────────────────────┤
+                 │  [z_entry] Couloir d'entrée  │
+                 │        │                     │
+                 │        ▼                     │
+                 │  [z_chalk] Galerie de craie  │
+                 │     │         │              │
+                 │     ▼         ▼              │
+                 │ [z_vault]  [z_salon]*        │
+                 │     │                        │
+                 │     ▼                        │
+                 │ [z_catacombs] Catacombes*    │
+                 ├──────────────────────────────┤
+                 │ * zones à unlock (rep/ess.)  │
+                 └──────────────────────────────┘
+`;
+
+  // ---------- Lore (Codex) ----------
+  const LoreEntries = [
+    { id:"l_deepcat", title:"Catacombes II", text:"Plus bas, la craie devient noire. Les années rares… ne tombent pas : elles réclament un prix." },
+    { id:"l_boss", title:"La taxonomie des monstres", text:"Les boss ne sont pas des erreurs : ce sont des corrections. La cave ajuste ses règles pour te mesurer." },
+    { id:"l_entry", title:"Le Couloir d'entrée", text:"La pierre est froide. Les bouteilles sont anonymes… mais certaines portent un poids étrange, comme si l’année elle-même avait été scellée dans le verre." },
+    { id:"l_chalk", title:"La Galerie de craie", text:"La craie absorbe le bruit et garde les secrets. Ici, on trouve des plans, des étiquettes, et des traces de mains qui ne sont pas les tiennes." },
+    { id:"l_vault", title:"Le Coffre des millésimes", text:"Des caisses marquées d’années célèbres. Les serrures ont été ouvertes puis refermées… comme si quelqu’un te regardait progresser." },
+    { id:"l_salon", title:"Le Salon des importateurs", text:"Les sourires sont polis. Les décisions sont lourdes. Une cuvée iconique peut t’ouvrir des marchés… ou te créer des ennemis." },
+    { id:"l_catacombs", title:"Les Catacombes interdites", text:"La cave devient labyrinthe. Les bulles claquent comme des pas. Ici, les cuvées iconiques existent… mais rien n’est gratuit." },
+    { id:"l_choice_1", title:"Le Choix du Sommelier", text:"Tu as offert un verre sans pression. Le visiteur est reparti avec une promesse, pas une facture." },
+    { id:"l_choice_2", title:"Le Deal trop rapide", text:"Tu as forcé la main. Tu as gagné du volume… et perdu un regard." },
+    { id:"l_iconic_hint", title:"Rumeur d’icône", text:"On dit qu’une cuvée iconique finit toujours par apparaître… si tu refuses d’abandonner. La cave déteste le hasard pur." },
+  ];
+
+  // ---------- Story Chapters & NPCs ----------
+  const StoryChapters = [
+    {
+      id:"c1",
+      title:"La cave t'observe",
+      trigger: s => s.level >= 3,
+      reward: s => { gainRep(2); unlockLore("l_entry"); },
+      text:"Tu comprends un truc : ici, le hasard n'est jamais pur. La cave réagit à toi."
+    },
+    {
+      id:"c2",
+      title:"La craie se souvient",
+      trigger: s => s.level >= 6 || s.zone === "z_chalk",
+      reward: s => { unlockLore("l_chalk"); gainXP(12); },
+      text:"Des traces sur la craie. Des étiquettes anciennes. Et une odeur de papier humide."
+    },
+    {
+      id:"c3",
+      title:"L'art de distiller l'Essence",
+      trigger: s => s.level >= 10,
+      reward: s => { unlockLore("l_vault"); S.story.objectivesUnlocked = true; },
+      text:"On te parle d'Essence : une distillation de progression. Un reset… mais pas une perte."
+    },
+    {
+      id:"c4",
+      title:"Le premier monstre",
+      trigger: s => s.stats.bossesDefeated >= 1,
+      reward: s => { gainRep(3); addItem("Lettre d’importateur", 1); },
+      text:"Tu as vaincu quelque chose qui n'aurait jamais dû vivre dans une cave."
+    },
+    {
+      id:"c5",
+      title:"Salon des importateurs",
+      trigger: s => s.reputation >= 50 || s.zone === "z_salon",
+      reward: s => { unlockLore("l_salon"); },
+      text:"Des regards calculent ton potentiel. Le moindre choix change un futur contrat."
+    },
+    {
+      id:"c6",
+      title:"Le mythe dans le verre",
+      trigger: s => s.stats.iconicsFound >= 1,
+      reward: s => { unlockLore("l_iconic_hint"); gainSigils(2); },
+      text:"Une icône. Pas une bouteille : une année légendaire emprisonnée."
+    },
+    {
+      id:"c7",
+      title:"L’interdit",
+      trigger: s => s.zone === "z_catacombs",
+      reward: s => { unlockLore("l_catacombs"); },
+      text:"Les catacombes ont des règles que personne n’a écrites. Et pourtant… tu les sens."
+    },
+  ];
+
+  const NPCs = [
+    {
+      id:"cellarmaster",
+      name:"Le Chef de cave",
+      desc:"Il ne parle pas beaucoup. Mais quand il approuve, la production s'accélère.",
+      perks:[
+        { at: 6, text:"+5% gain auto" },
+        { at: 14, text:"+10% gain auto" },
+        { at: 24, text:"+15% gain auto" },
+      ]
+    },
+    {
+      id:"archivist",
+      name:"L'Archiviste",
+      desc:"Elle garde les registres et les rumeurs. Elle 'sent' les années rares.",
+      perks:[
+        { at: 6, text:"+6% chance collection" },
+        { at: 14, text:"+12% chance collection" },
+        { at: 24, text:"+20% chance collection" },
+      ]
+    },
+    {
+      id:"importer",
+      name:"L'Importateur",
+      desc:"Il veut du sérieux, du timing et une histoire cohérente. Il ouvre des portes.",
+      perks:[
+        { at: 6, text:"+8% gains de réputation" },
+        { at: 14, text:"+15% gains de réputation" },
+        { at: 24, text:"+25% gains de réputation" },
+      ]
+    },
+    {
+      id:"smuggler",
+      name:"Le Contrebandier",
+      desc:"Il sait où trouver des bouteilles scellées… et comment ne pas poser de questions.",
+      perks:[
+        { at: 6, text:"+4% chance sigils (via ventes)" },
+        { at: 14, text:"+8% chance sigils (via ventes)" },
+        { at: 24, text:"+12% chance sigils (via ventes)" },
+      ]
+    },
+  ];
+
+  function npcAffinity(id){ return (S.npcs && S.npcs[id]) ? S.npcs[id] : 0; }
+  function addAffinity(id, v){
+    S.npcs[id] = Math.max(0, (S.npcs[id]||0) + v);
+  }
+
+  function npcAutoBonus(){
+    const a = npcAffinity("cellarmaster");
+    if (a >= 24) return 0.15;
+    if (a >= 14) return 0.10;
+    if (a >= 6)  return 0.05;
+    return 0;
+  }
+  function npcCollectBonus(){
+    const a = npcAffinity("archivist");
+    if (a >= 24) return 0.20;
+    if (a >= 14) return 0.12;
+    if (a >= 6)  return 0.06;
+    return 0;
+  }
+  function npcRepBonus(){
+    const a = npcAffinity("importer");
+    if (a >= 24) return 0.25;
+    if (a >= 14) return 0.15;
+    if (a >= 6)  return 0.08;
+    return 0;
+  }
+  function npcSigilBonus(){
+    const a = npcAffinity("smuggler");
+    if (a >= 24) return 0.12;
+    if (a >= 14) return 0.08;
+    if (a >= 6)  return 0.04;
+    return 0;
+  }
+
+  // Level-up narrative lines
+  const LevelUpLines = {
+    early: [
+      "La cave respire. Tu n'es plus un intrus.",
+      "Les bouteilles font moins de bruit quand tu passes.",
+      "Tu apprends à écouter : le verre parle, parfois.",
+      "Une poussière de craie te suit. Ça ressemble à un signe."
+    ],
+    mid: [
+      "Quelqu'un a noté ton nom sur un registre invisible.",
+      "Les meilleurs cartons arrivent toujours… juste après l'effort.",
+      "Tu sens les années rares avant de les voir.",
+      "Le silence devient un outil, pas une gêne."
+    ],
+    late: [
+      "La cave ne te teste plus. Elle te met au défi.",
+      "Même les millésimes te regardent comme un collègue.",
+      "Les rumeurs deviennent des cartes. Les choix, des clés.",
+      "Tu sais maintenant : l'icône finira par tomber… si tu refuses d'abandonner."
+    ],
+    boss: [
+      "Quelque chose bouge dans l'obscurité. Tu n'es pas seul.",
+      "Les bulles claquent comme des pas derrière toi.",
+      "Une présence te jauge. Tu as quelques secondes pour choisir : fuir… ou frapper."
+    ]
+  };
+
+  function levelUpLine(){
+    const z = zoneObj();
+    if (S.boss.available || (S.level >= 12 && Math.random() < 0.12)) return pick(LevelUpLines.boss);
+    if (S.level < 8) return pick(LevelUpLines.early) + ` (Zone: ${z.name})`;
+    if (S.level < 18) return pick(LevelUpLines.mid) + ` (Zone: ${z.name})`;
+    return pick(LevelUpLines.late) + ` (Zone: ${z.name})`;
+  }
+
+  function checkStory(){
+    S.story = S.story || { chapters:{}, objectives:[], objectivesUnlocked:false };
+    S.story.chapters = S.story.chapters || {};
+
+    for (const c of StoryChapters){
+      if (!S.story.chapters[c.id] && c.trigger(S)){
+        S.story.chapters[c.id] = true;
+        toast(`📚 Chapitre: ${c.title}`);
+        pushLog(`📚 Chapitre débloqué: ${c.title}`);
+        if (c.reward) c.reward(S);
+        // Add an objective if story objectives are enabled
+        if (S.story.objectivesUnlocked){
+          maybeAddStoryObjective();
+        }
+      }
+    }
+  }
+
+  function storyObjectiveTemplates(){
+    return [
+      {
+        id:"o_zone",
+        title:"Explorer la Galerie",
+        test:s => s.zone === "z_chalk",
+        reward:s => { gainRep(2); S.pity.legendary += 60; pushLog("📌 Objectif lore accompli : la craie te 'porte chance'."); }
+      },
+      {
+        id:"o_sell",
+        title:"Vendre une bouteille de collection",
+        test:s => s.stats.collectiblesFound >= 1 && (Object.values(s.collection||{}).reduce((a,b)=>a+b,0) === 0 ? false : true),
+        reward:s => { gainCorks(60); pushLog("📌 Le marché te repère. (+corks)"); }
+      },
+      {
+        id:"o_boss",
+        title:"Vaincre un boss",
+        test:s => s.stats.bossesDefeated >= 1,
+        reward:s => { gainRep(3); addAffinity("cellarmaster", 4); }
+      },
+      {
+        id:"o_rep",
+        title:"Atteindre 50 de réputation",
+        test:s => s.reputation >= 50,
+        reward:s => { unlockLore("l_salon"); addAffinity("importer", 6); }
+      },
+      {
+        id:"o_icon",
+        title:"Trouver une Iconique",
+        test:s => s.stats.iconicsFound >= 1,
+        reward:s => { gainSigils(2); addAffinity("archivist", 5); }
+      }
+    ];
+  }
+
+  function maybeAddStoryObjective(){
+    S.story.objectives = S.story.objectives || [];
+    if (S.story.objectives.length >= 3) return;
+
+    const done = new Set(S.story.objectives.map(o => o.id));
+    const pool = storyObjectiveTemplates().filter(o => !done.has(o.id));
+    if (!pool.length) return;
+
+    const pickObj = pick(pool);
+    S.story.objectives.push({ id: pickObj.id, claimed:false });
+  }
+
+  function objectiveState(obj){
+    const tpl = storyObjectiveTemplates().find(t => t.id === obj.id);
+    if (!tpl) return { title:"—", ok:false, reward:"—", tpl:null };
+    const ok = tpl.test(S);
+    return { title: tpl.title, ok, tpl };
+  }
+
+  // ---------- Achievements ----------
+  const Ach = [
+    { id:"a1",  name:"Première bouteille", desc:"Atteindre 1 bouteille (monnaie).", test:s => s.bottles >= 1 },
+    { id:"a2",  name:"Petit stock", desc:"Atteindre 100 bouteilles.", test:s => s.bottles >= 100 },
+    { id:"a3",  name:"Cave qui tourne", desc:"Atteindre 10 bouteilles/s.", test:s => s.perSec >= 10 },
+    { id:"a4",  name:"Cliqueur sérieux", desc:"Atteindre 20 bouteilles/clic.", test:s => s.perClick >= 20 },
+    { id:"a5",  name:"Roi des quêtes", desc:"Compléter 10 quêtes.", test:s => s.questsDone >= 10 },
+    { id:"a6",  name:"Relique", desc:"Obtenir une Relique de craie.", test:s => (s.inv["Relique de craie"]||0) >= 1 },
+    { id:"a7",  name:"Essence", desc:"Faire un prestige (au moins 1 Essence).", test:s => s.prestige.times >= 1 },
+    { id:"a8",  name:"Chasseur", desc:"Vaincre un boss.", test:s => s.stats.bossesDefeated >= 1 },
+    { id:"a9",  name:"Streak", desc:"Avoir un streak quotidien de 5.", test:s => s.daily.streak >= 5 },
+    { id:"a10", name:"Millionnaire", desc:"Accumuler 1 000 000 bouteilles (sur une run).", test:s => s.stats.bestBottlesRun >= 1_000_000 },
+    { id:"a11", name:"Collectionneur", desc:"Drop 25 bouteilles de collection.", test:s => s.stats.collectiblesFound >= 25 },
+    { id:"a12", name:"Iconique", desc:"Drop une cuvée iconique.", test:s => s.stats.iconicsFound >= 1 },
+  ];
+
+  // ---------- Talents ----------
+  const Talents = [
+    { id:"t_click", name:"Gants bien graissés", desc:"+5% gain de clic / rang.", max:10, requires:[] },
+    { id:"t_sec", name:"Engrenages silencieux", desc:"+5% gain auto / rang.", max:10, requires:[] },
+    { id:"t_luck", name:"Main chanceuse", desc:"+2% chance de loot / rang.", max:10, requires:[] },
+    { id:"t_slots", name:"Carnet de missions", desc:"+1 slot de quête / rang.", max:2, requires:[] },
+    { id:"t_deals", name:"Bonnes affaires", desc:"-2% coût upgrades / rang.", max:5, requires:[] },
+    { id:"t_events", name:"Rumeurs rapides", desc:"Événements plus fréquents / rang.", max:5, requires:[] },
+    { id:"t_offline", name:"Coffre hors-ligne", desc:"+1h cap offline / rang.", max:6, requires:[] },
+    { id:"t_boss", name:"Chasseur de boss", desc:"Débloque les boss & quêtes boss.", max:1, requires:["t_sec:3"] },
+    { id:"t_corks", name:"Aimant à corks", desc:"+15% corks gagnés / rang.", max:5, requires:["t_luck:2"] },
+    { id:"t_essence", name:"Résonance d’Essence", desc:"+10% Essence gagnée / rang.", max:5, requires:["t_boss:1"] },
+    { id:"t_zone", name:"Cartographe", desc:"Débloque la zone 'Galerie de craie' plus tôt et +rep.", max:1, requires:["t_click:2"] },
+    { id:"t_collector", name:"Archiviste", desc:"+10% chances de collection (toutes raretés) / rang.", max:5, requires:["t_luck:3"] },
+  ];
+
+  // ---------- Inventory Loot (materials) ----------
+  const LootTable = [
+    { name:"Plan de presse", p: 0.12 },
+    { name:"Relique de craie", p: 0.05 },
+    { name:"Caisse neutre", p: 0.18 },
+    { name:"Étiquette dorée", p: 0.11 },
+    { name:"Bouchon ancien", p: 0.07 },
+    { name:"Lettre d’importateur", p: 0.04 },
+  ];
+
+  // ---------- Upgrades ----------
+  const Upgrades = [
+    { id:"u_glove", name:"Gant de vendangeur", desc:"+1 bouteille/clic (scaling).", baseCost: 25, kind:"perClick", add: 1, max: 60 },
+    { id:"u_riddling", name:"Pupitre de remuage", desc:"+0.5 bouteille/s (scaling).", baseCost: 60, kind:"perSec", add: 0.5, max: 80 },
+    { id:"u_press", name:"Presse douce", desc:"+3 bouteilles/clic. Req: Plan de presse.", baseCost: 450, kind:"perClick", add: 3, reqItem: { name:"Plan de presse", qty: 1 }, max: 10 },
+    { id:"u_cellar", name:"Capteurs de cave", desc:"+5 bouteilles/s. Req: Relique de craie.", baseCost: 2500, kind:"perSec", add: 5, reqItem: { name:"Relique de craie", qty: 1 }, max: 5 },
+    { id:"u_story", name:"Livre des millésimes", desc:"Événements plus rentables.", baseCost: 900, kind:"flag", flag:"betterEvents", max: 1 },
+    { id:"u_offline", name:"Horloge de cave", desc:"+6h cap offline.", baseCost: 1200, kind:"flag", flag:"offlineCapPlus", max: 1 },
+
+    { id:"u_showcase", name:"Vitrine de dégustation", desc:"+12% chances de bouteilles de collection.", baseCost: 1400, kind:"flag", flag:"moreCollectibles", max: 1 },
+    { id:"u_archive", name:"Registre d’archives", desc:"+8 Réputation et unlock codex.", baseCost: 2200, kind:"rep", add: 8, max: 3 },
+    { id:"u_insure", name:"Assurance cartons", desc:"Réduit les pertes des events (risques).", baseCost: 3300, kind:"flag", flag:"lessRisk", max: 1 },
+
+    { id:"u_distill", name:"Alambic artisanal", desc:"+0.75 corks/s (lent mais sûr).", baseCost: 6000, kind:"corksPerSec", add: 0.75, max: 10, unlock: s => s.prestige.times >= 1 },
+    { id:"u_guild", name:"Guilde des Remueurs", desc:"+15% XP.", baseCost: 8000, kind:"flag", flag:"moreXP", max: 1, unlock: s => s.level >= 12 },
+  ];
+
+  // ---------- Craft & Equip ----------
+  const EquipSlots = ["Charme", "Gants", "Engrenage", "Relique"];
+
+  const Recipes = [
+    { id:"r_charm", name:"Charme de craie", slot:"Charme", item:"Charme de craie", desc:"+10% mult global.", req: {"Relique de craie":1, "Étiquette dorée":1} },
+    { id:"r_gloves", name:"Gants huilés", slot:"Gants", item:"Gants huilés", desc:"+15% gain de clic.", req: {"Plan de presse":1, "Caisse neutre":1, "Bouchon ancien":1} },
+    { id:"r_gear", name:"Engrenage silencieux", slot:"Engrenage", item:"Engrenage silencieux", desc:"+15% gain auto.", req: {"Plan de presse":1, "Étiquette dorée":1} },
+
+    { id:"r_signet", name:"Sceau du Négociant", slot:"Charme", item:"Sceau du Négociant", desc:"+25% mult global.", req: {"Sceau (Sigil)":6} },
+    { id:"r_master", name:"Gants du Chef de Cave", slot:"Gants", item:"Gants du Chef de Cave", desc:"+40% gain de clic.", req: {"Sceau (Sigil)":3, "Lettre d’importateur":1} },
+    { id:"r_obsidian", name:"Roue d’obsydienne", slot:"Engrenage", item:"Roue d’obsydienne", desc:"+40% gain auto.", req: {"Sceau (Sigil)":3, "Bouchon ancien":2} },
+    { id:"r_icon", name:"Anneau Iconique", slot:"Charme", item:"Anneau Iconique", desc:"+70% mult global.", req: {"Sceau (Sigil)":20, "Cuvée Iconique":1} },
+  ];
+
+  const AuctionShop = [
+    { id:"s_pact", name:"Pacte des Bulles", slot:"Charme", item:"Pacte des Bulles", cost:{sigils:12,corks:600}, desc:"+45% mult global + events plus doux.", effect:{ lessRisk:true, bossTime:0 } },
+    { id:"s_tools", name:"Outils du Temps", slot:"Engrenage", item:"Outils du Temps", cost:{sigils:8,corks:400}, desc:"+25% auto + boss timer +5s.", effect:{ lessRisk:false, bossTime:5 } },
+  ];
+
+  // ---------- Boss ----------
+  const Bosses = [
+  { id:"b_audit", name:"Auditeur de cave", hp: 1200, time: 30, corks: 120, loot:["Étiquette dorée"] },
+  { id:"b_mold", name:"Moisissure consciente", hp: 2200, time: 35, corks: 180, loot:["Relique de craie"] },
+  { id:"b_drake", name:"Drake du Brut", hp: 4200, time: 40, corks: 260, loot:["Bouchon ancien","Plan de presse"] },
+
+  { id:"b_corkwyrm", name:"Corkwyrm", hp: 5200, time: 45, corks: 140, loot:["Relique: Dent de Corkwyrm"] },
+  { id:"b_bubblewraith", name:"Bubblewraith", hp: 7800, time: 50, corks: 220, loot:["Relique: Flacon de Condensation"] },
+  { id:"b_labelreaper", name:"Labelreaper", hp: 10800, time: 55, corks: 320, loot:["Relique: Lame d’Étiquette"] },
+  { id:"b_cellarjudge", name:"Cellar Judge", hp: 16000, time: 60, corks: 520, loot:["Relique: Sceau du Juge"] },
+];
+// ---------- Boss Bestiary & Reliques (v1.5) ----------
+const BossBestiary = [
+  { id:"b_audit", title:"Le contrôleur du silence",
+    phases:[{at:0.60,name:"Checklist",mod:0.92,text:"Il coche des cases. Tes coups semblent moins 'valides'."}],
+    lore:"L’auditeur ne cherche pas la vérité. Il cherche une incohérence."
+  },
+  { id:"b_mold", title:"La moisissure qui pense",
+    phases:[{at:0.45,name:"Sporecloud",mod:1.12,text:"Les spores t’excitent : tu frappes plus fort."}],
+    lore:"Une idée a poussé sur un mur humide. Et maintenant elle te regarde."
+  },
+  { id:"b_drake", title:"Le dragon du Brut",
+    phases:[{at:0.70,name:"Souffle",mod:0.95,text:"La chaleur fait glisser tes gestes."},{at:0.30,name:"Cendre",mod:1.18,text:"Tu t’adaptes. Tu frappes juste."}],
+    lore:"Il garde les bulles comme un trésor. Et il n’aime pas partager."
+  },
+
+  { id:"b_corkwyrm", title:"Le ver des bouchons",
+    phases:[{at:0.65,name:"Mue",mod:0.90,text:"Le Corkwyrm perd une peau de cire : tes dégâts glissent."},{at:0.35,name:"Frénésie",mod:1.15,text:"Il se tord et se blesse : tes coups portent mieux."}],
+    lore:"Il digère la cire… et recrache des étiquettes."
+  },
+  { id:"b_bubblewraith", title:"Le spectre des bulles",
+    phases:[{at:0.75,name:"Voile",mod:0.95,text:"Le spectre se dilue : tu rates parfois (léger malus)."},
+            {at:0.40,name:"Condensation",mod:1.20,text:"Les bulles se densifient : tes dégâts explosent."}],
+    lore:"Les bulles n’éclatent pas. Elles attendent."
+  },
+  { id:"b_labelreaper", title:"Le moissonneur d’étiquettes",
+    phases:[{at:0.60,name:"Découpe",mod:1.05,text:"Il tranche tes certitudes : l’efficacité grimpe."},
+            {at:0.30,name:"Signature",mod:0.92,text:"Il signe le combat : coups plus lourds, moins fréquents."}],
+    lore:"On dit qu’il classe les années… en les effaçant."
+  },
+  { id:"b_cellarjudge", title:"Le juge de la cave",
+    phases:[{at:0.70,name:"Sentence",mod:0.93,text:"Le juge prononce sa sentence : la cave résiste."},
+            {at:0.25,name:"Amnistie",mod:1.30,text:"Il te laisse une chance : profite."}],
+    lore:"On ne le bat pas vraiment. On le convainc."
+  },
+];
+
+const RelicBonus = {
+  "Relique: Dent de Corkwyrm": { click:0.04, desc:"+4% clic" },
+  "Relique: Flacon de Condensation": { sec:0.05, desc:"+5% auto" },
+  "Relique: Lame d’Étiquette": { collect:0.06, desc:"+6% collection" },
+  "Relique: Sceau du Juge": { global:0.04, desc:"+4% global" },
+};
+
+function bossMeta(id){ return BossBestiary.find(b=>b.id===id) || null; }
+function bossPhaseMod(meta, hpFrac){
+  let mod = 1.0, note="";
+  if (!meta || !meta.phases) return {mod, note};
+  for (const ph of meta.phases){
+    if (hpFrac <= ph.at){ mod *= ph.mod; note = ph.text; }
+  }
+  return {mod, note};
+}
+
+// ---------- Chaînes d'events (v1.5) ----------
+const ChainDefs = [
+  {
+    id:"ch_contract",
+    name:"Le contrat qui mord",
+    steps:[
+      { title:"Un email trop parfait",
+        text:"Un importateur propose un contrat… trop vite, trop propre. Tu sens l’arnaque ?",
+        choices:[
+          {label:"Accepter (risqué)", effect:()=>{ addAffinity("smuggler",1); gainRep(-2); gainCorks(60); S.eventChain.flags.risk=true; }},
+          {label:"Demander des preuves", effect:()=>{ addAffinity("importer",2); gainRep(2); }},
+        ]
+      },
+      { title:"La pièce jointe",
+        text:"Un PDF scanné. Il manque un détail minuscule… mais crucial.",
+        choices:[
+          {label:"Signer quand même", effect:()=>{ gainCorks(140); gainRep(-3); S.eventChain.flags.signed=true; }},
+          {label:"Faire vérifier par l'Archiviste", effect:()=>{ addAffinity("archivist",3); gainRep(3); unlockLore("l_salon"); }},
+        ]
+      },
+      { title:"La conséquence",
+        text:"Le marché réagit. Ta décision va te suivre.",
+        choices:[
+          {label:"Assumer publiquement", effect:()=>{ gainRep(5); addAffinity("importer",3); }},
+          {label:"Passer par des voies parallèles", effect:()=>{ addAffinity("smuggler",4); gainCorks(260); }},
+        ],
+        end:true
+      }
+    ]
+  },
+  {
+    id:"ch_catacombs",
+    name:"Les catacombes chuchotent",
+    steps:[
+      { title:"Une marche de trop",
+        text:"Sous la craie, une marche sonne creux. Un courant d'air sent le papier brûlé.",
+        choices:[
+          {label:"Descendre", effect:()=>{ setZone("z_catacombs"); gainRep(1); }},
+          {label:"Marquer l'endroit", effect:()=>{ addAffinity("archivist",2); gainCorks(40); }},
+        ]
+      },
+      { title:"Le sceau",
+        text:"Un sceau de cire bloque une alcôve. C’est… presque vivant.",
+        choices:[
+          {label:"Briser le sceau", effect:()=>{ addAffinity("smuggler",2); tryCollectibleDrop(4.0); }},
+          {label:"Le copier dans le Codex", effect:()=>{ unlockLore("l_catacombs"); addAffinity("archivist",2); }},
+        ]
+      },
+      { title:"La relique",
+        text:"Au fond, une pièce froide : comme si elle attendait un nom.",
+        choices:[
+          {label:"Prendre", effect:()=>{ addItem("Relique: Sceau du Juge",1); S.equipOwned["Relique: Sceau du Juge"]=true; gainRep(-1); }},
+          {label:"Laisser (respect)", effect:()=>{ gainRep(4); gainSigils(1); }},
+        ],
+        end:true
+      }
+    ]
+  }
+,
+{
+  id:"ch_press",
+  name:"La presse arrive",
+  steps:[
+    { title:"Demande d'interview",
+      text:"Un journaliste veut une histoire. Il peut booster ta réputation… ou te caricaturer.",
+      choices:[
+        {label:"Réponse premium & précise", effect:()=>{ gainRep(4); S.world.market += 1; S.world.rumor = Math.max(0,S.world.rumor-1); }},
+        {label:"Story trop belle (risque)", effect:()=>{ gainRep(6); S.world.rumor += 2; }},
+      ]
+    },
+    { title:"Fact-check",
+      text:"Ils vérifient tes chiffres. Si tu mens, le marché s'en souviendra.",
+      choices:[
+        {label:"Envoyer des preuves", effect:()=>{ gainRep(3); S.world.market += 1; addAffinity("importer",1); }},
+        {label:"Esquiver", effect:()=>{ gainRep(-2); S.world.rumor += 2; }},
+      ],
+      end:true
+    }
+  ]
+},
+{
+  id:"ch_union",
+  name:"La confrérie de la craie",
+  steps:[
+    { title:"Invitation",
+      text:"On te propose une adhésion discrète. Ça ouvre des portes… mais ça a un prix.",
+      choices:[
+        {label:"Accepter", effect:()=>{ S.world.curse += 1; addAffinity("archivist",2); gainCorks(120); }},
+        {label:"Refuser poliment", effect:()=>{ gainRep(2); S.world.market += 1; }},
+      ]
+    },
+    { title:"Le mot de passe",
+      text:"Ils demandent une preuve : une bouteille de collection ou un service.",
+      choices:[
+        {label:"Offrir un rare (si possible)", effect:()=>{ gainRep(4); S.world.market += 1; S.pity.legendary += 40; }},
+        {label:"Rendre un service au Contrebandier", effect:()=>{ addAffinity("smuggler",3); gainCorks(200); S.world.rumor += 1; }},
+      ],
+      end:true
+    }
+  ]
+},
+{
+  id:"ch_forgery",
+  name:"Les fausses étiquettes",
+  steps:[
+    { title:"Une série suspecte",
+      text:"Tu tombes sur des étiquettes trop neuves. Tu peux les dénoncer… ou en profiter.",
+      choices:[
+        {label:"Dénoncer", effect:()=>{ gainRep(5); S.world.market += 2; S.world.rumor = Math.max(0,S.world.rumor-2); }},
+        {label:"Revendre sous le manteau", effect:()=>{ gainCorks(320); addAffinity("smuggler",2); S.world.rumor += 3; }},
+      ]
+    },
+    { title:"Retour de flamme",
+      text:"Si les rumeurs montent, certains deals deviennent plus durs…",
+      choices:[
+        {label:"Assainir le réseau", effect:()=>{ gainRep(2); S.world.rumor = Math.max(0,S.world.rumor-2); }},
+        {label:"Assumer", effect:()=>{ gainCorks(220); S.world.rumor += 1; }},
+      ],
+      end:true
+    }
+  ]
+}
+      ];
+
+function startChain(id){
+  const def = ChainDefs.find(c=>c.id===id);
+  if (!def) return false;
+  S.eventChain = { active:true, id:def.id, step:0, flags:{} };
+  S.event = null;
+  pushLog(`🧩 Chaîne d’event: ${def.name}`);
+  return true;
+}
+function chainDef(){ return (S.eventChain && S.eventChain.active) ? (ChainDefs.find(c=>c.id===S.eventChain.id) || null) : null; }
+function chainStep(){ const d = chainDef(); return d ? (d.steps[S.eventChain.step] || null) : null; }
+function advanceChain(){
+  const d = chainDef();
+  if (!d) return;
+  const st = chainStep();
+  if (st && st.end){
+    S.eventChain.active = false;
+    pushLog(`🧩 Chaîne terminée: ${d.name}`);
+    S.pity.legendary += 35;
+    gainRep(2);
+    return;
+  }
+  S.eventChain.step += 1;
+}
+function chainEvent(){
+  const d = chainDef();
+  const st = chainStep();
+  if (!d || !st) { S.eventChain.active=false; return; }
+  showChoice({
+    title:`🧩 ${d.name} — ${st.title}`,
+    text:st.text,
+    hint:"Tes choix laissent des traces.",
+    choices: st.choices.map(c => ({ label:c.label, effect:()=>{ c.effect(); advanceChain(); }}))
+  });
+}
+
+  // ---------- State ----------
+  const S = {
+    version: VERSION,
+    paused: false,
+
+    bottles: 0,
+    perClick: 1,
+    perSec: 0,
+
+    corks: 0,
+    corksPerSec: 0,
+    sigils: 0,
+    reputation: 0,
+
+    xp: 0,
+    level: 1,
+    xpNext: 25,
+
+    inv: {},
+    upgrades: {},
+    achievements: {},
+    quests: [],
+    questsDone: 0,
+    flags: {},
+
+    talents: {},
+    talentPoints: 0,
+
+    equipOwned: {},
+    equip: { "Charme": null, "Gants": null, "Engrenage": null },
+
+    prestige: { essence: 0, times: 0 },
+    daily: { date: "", tasks: [], claimed: false, streak: 0, serial: 0 },
+
+    boss: { unlocked:false, available:false, active:false, id:null, hp:0, hpMax:0, endsAt:0, lastSpawnLevel:0, bossTimeBonus:0, phaseNote:"" },
+
+    zone: "z_entry",
+    collection: {},
+    codex: {},
+    story: { chapters:{}, objectives:[], objectivesUnlocked:false },
+    npcs: { cellarmaster:0, archivist:0, importer:0, smuggler:0 },
+    pity: { legendary:0, iconic:0 },
+
+    stats: {
+      totalBottlesEarned: 0,
+      runBottlesEarned: 0,
+      totalClicks: 0,
+      totalUpgradesBought: 0,
+      bossesDefeated: 0,
+      bestBottlesRun: 0,
+      timePlayedSec: 0,
+      startedAt: Date.now(),
+      collectiblesFound: 0,
+      iconicsFound: 0,
+      legendariesFound: 0
+    },
+
+    log: ["Bienvenue dans la cave. Clique pour récolter. 🍾"],
+    lastTick: Date.now(),
+    lastSave: Date.now(),
+
+    modal: { active:false }
+  };
+
+  // ---------- UI Tabs ----------
+  const TabDefs = [
+    ["Upgrades", "sec_upgrades"],
+    ["Quêtes", "sec_quests"],
+    ["Talents", "sec_talents"],
+    ["Zones", "sec_zones"],
+    ["Histoire", "sec_story"],
+    ["Collection", "sec_collection"],
+    ["Craft", "sec_craft"],
+    ["Prestige", "sec_prestige"],
+    ["Conséquences", "sec_conseq"],
+    ["Stats", "sec_stats"],
+    ["Save", "sec_save"],
+  ];
+
+  // ---------- Helpers ----------
+  function toast(msg){
+    const t = $("toast");
+    const d = document.createElement("div");
+    d.textContent = msg;
+    t.appendChild(d);
+    setTimeout(() => { d.style.opacity = "0"; d.style.transform = "translateY(6px)"; }, 2600);
+    setTimeout(() => d.remove(), 3200);
+  }
+
+  function pushLog(line){
+    S.log.push(line);
+    if (S.log.length > 24) S.log.shift();
+    renderLog();
+  }
+
+  function titleForLevel(lv){
+    let cur = Titles[0].name;
+    for (const t of Titles) if (lv >= t.at) cur = t.name;
+    return cur;
+  }
+
+  function getTalentRank(id){ return S.talents[id] || 0; }
+  function parseReq(r){ const [id, n] = r.split(":"); return { id, rank: Number(n||1) }; }
+
+  function talentUnlocked(t){
+    for (const r of t.requires){
+      const req = parseReq(r);
+      if (getTalentRank(req.id) < req.rank) return false;
+    }
+    return true;
+  }
+
+  function addItem(name, qty){ S.inv[name] = (S.inv[name]||0) + qty; if (S.inv[name] <= 0) delete S.inv[name]; }
+  function hasItem(name, qty){ return (S.inv[name]||0) >= qty; }
+  function spendItem(name, qty){ if (!hasItem(name, qty)) return false; addItem(name, -qty); return true; }
+
+  function addCollectible(name, qty=1){
+    S.collection[name] = (S.collection[name]||0) + qty;
+    if (S.collection[name] <= 0) delete S.collection[name];
+  }
+  function hasCollectible(name, qty){ return (S.collection[name]||0) >= qty; }
+  function spendCollectible(name, qty){
+    if (!hasCollectible(name, qty)) return false;
+    addCollectible(name, -qty);
+    return true;
+  }
+
+  function zoneObj(){
+    return Zones.find(z => z.id === S.zone) || Zones[0];
+  }
+  function zoneUnlocked(z){
+    if (z.requires){
+      if (z.requires.curse && (S.world?.curse||0) < z.requires.curse) return false;
+    }
+ return z.unlock(S); }
+  function setZone(id){
+    const z = Zones.find(x => x.id === id);
+    if (!z) return;
+    if (!zoneUnlocked(z)){ toast("Zone verrouillée."); return; }
+    S.zone = id;
+    $("pillZone").textContent = z.name;
+    pushLog(`🗺️ Zone: ${z.name}`);
+    unlockLore(z.loreId);
+    checkStory();
+    renderAll();
+  }
+
+  // ---------- Multipliers ----------
+  function mults(){
+    const z = zoneObj();
+    const essenceMult = 1 + (S.prestige.essence * 0.05);
+
+    const clickMult = (1 + getTalentRank("t_click") * 0.05 + equipBonus("click")) * (z.mods.click || 1);
+    const secMult   = (1 + getTalentRank("t_sec") * 0.05 + equipBonus("sec") + npcAutoBonus() + setAutoBonus()) * (z.mods.sec || 1);
+    const globalMult= essenceMult * (1 + equipBonus("global"));
+
+    return { globalMult, clickMult, secMult };
+  }
+
+  function equipBonus(kind){
+    let v = 0;
+    if (S.equip["Charme"] === "Charme de craie") v += (kind==="global" ? 0.10 : 0);
+    if (S.equip["Gants"] === "Gants huilés") v += (kind==="click" ? 0.15 : 0);
+    if (S.equip["Engrenage"] === "Engrenage silencieux") v += (kind==="sec" ? 0.15 : 0);
+
+    if (S.equip["Charme"] === "Sceau du Négociant") v += (kind==="global" ? 0.25 : 0);
+    if (S.equip["Gants"] === "Gants du Chef de Cave") v += (kind==="click" ? 0.40 : 0);
+    if (S.equip["Engrenage"] === "Roue d’obsydienne") v += (kind==="sec" ? 0.40 : 0);
+    if (S.equip["Charme"] === "Anneau Iconique") v += (kind==="global" ? 0.70 : 0);
+
+    if (S.equip["Charme"] === "Pacte des Bulles") v += (kind==="global" ? 0.45 : 0);
+    if (S.equip["Engrenage"] === "Outils du Temps") v += (kind==="sec" ? 0.25 : 0);
+
+
+// Reliques (loot boss)
+if (S.equip["Relique"] === "Relique: Dent de Corkwyrm") v += (kind==="click" ? 0.04 : 0);
+if (S.equip["Relique"] === "Relique: Flacon de Condensation") v += (kind==="sec" ? 0.05 : 0);
+if (S.equip["Relique"] === "Relique: Lame d’Étiquette") v += (kind==="global" ? 0.02 : 0); // petit global + collect via collectorBonus
+if (S.equip["Relique"] === "Relique: Sceau du Juge") v += (kind==="global" ? 0.04 : 0);
+
+    return v;
+  }
+
+  function luckBonus(){ return getTalentRank("t_luck") * 0.02; }
+
+  function storageCap(){
+    const z = zoneObj();
+    const lv = Math.max(1, S.level||1);
+    // Cap de stockage : dépend du niveau (et un peu de la zone)
+    const base = 2200;
+    const cap = base * Math.pow(1.18, Math.max(0, lv-1)) * (z.mods.cap || 1);
+    return Math.floor(cap);
+  }
+
+  function storageFull(){ return S.bottles >= storageCap(); }
+  function collectorBonus(){ let v = getTalentRank("t_collector") * 0.10 + (S.flags.moreCollectibles ? 0.12 : 0) + npcCollectBonus() + setCollectBonus(); if (S.equip["Relique"] === "Relique: Lame d’Étiquette") v += 0.06; return v; }
+  function corksBonus(){ return 1 + getTalentRank("t_corks") * 0.15; }
+  function xpBonus(){ return 1 + (S.flags.moreXP ? 0.15 : 0); }
+  function dealsDiscount(){ return clamp(getTalentRank("t_deals") * 0.02, 0, 0.25); }
+
+  // ---------- Economy ----------
+  function gainBottles(x, src="misc"){
+    if (!isFinite(x) || x === 0) return;
+    x = Math.floor(x);
+    if (x === 0) return;
+
+    const cap = storageCap();
+    const before = S.bottles;
+
+    if (x > 0){
+      const space = cap - S.bottles;
+      if (space <= 0){
+        // Cave pleine : on refuse le gain (et on convertit un petit pourcentage en corks pour éviter la frustration totale)
+        if (src === "click") toast("🍾 Cave pleine !");
+        if (src !== "click" && Math.random() < 0.10) toast("🍾 Cave pleine (auto) !");
+        const overflow = x;
+        const salvage = Math.floor(overflow * 0.02); // 2% en corks
+        if (salvage > 0) gainCorks(salvage);
+        pushLog(`🍾 Cave pleine : ${fmt(overflow)} bouteilles perdues (${salvage?`+${fmt(salvage)} corks sauvés`:"aucun cork"}).`);
+        S.bottles = cap;
+        return;
+      }
+      const take = Math.min(space, x);
+      S.bottles += take;
+      const overflow = x - take;
+      if (overflow > 0){
+        const salvage = Math.floor(overflow * 0.02);
+        if (salvage > 0) gainCorks(salvage);
+        pushLog(`🍾 Cave presque pleine : ${fmt(overflow)} bouteilles perdues (${salvage?`+${fmt(salvage)} corks sauvés`:"aucun cork"}).`);
+        S.bottles = cap;
+      }
+    } else {
+      // dépenses
+      S.bottles = Math.max(0, S.bottles + x);
+    }
+
+    if (S.bottles !== before && x > 0){
+      // Comptabilise uniquement les bouteilles réellement stockées
+      // (les pertes dues au cap ne comptent pas comme 'gagnées')
+      const gained = Math.max(0, S.bottles - before);
+      S.stats.totalBottlesEarned += gained;
+      S.stats.runBottlesEarned += gained;
+    }
+  }
+
+  function spendBottles(x){ if (!isFinite(x) || x <= 0) return false; if (S.bottles < x) return false; S.bottles -= x; return true; }
+
+  function gainCorks(x){ if (!isFinite(x) || x <= 0) return; S.corks += x * corksBonus(); }
+  function spendCorks(x){ if (!isFinite(x) || x <= 0) return false; if (S.corks < x) return false; S.corks -= x; return true; }
+
+  function gainSigils(x){ if (!isFinite(x) || x <= 0) return; S.sigils += x; }
+  function spendSigils(x){ if (!isFinite(x) || x <= 0) return false; if (S.sigils < x) return false; S.sigils -= x; return true; }
+
+  function gainRep(x){ if (!isFinite(x) || x === 0) return; const m = (x>0) ? (1 + npcRepBonus() + setRepBonus()) : 1; S.reputation = Math.max(0, S.reputation + x*m); }
+
+  // ---------- XP ----------
+  function gainXP(x){
+    if (!isFinite(x) || x <= 0) return;
+    const amt = x * xpBonus();
+    S.xp += amt;
+
+    while (S.xp >= S.xpNext){
+      S.xp -= S.xpNext;
+      S.level += 1;
+      S.xpNext = Math.floor(25 * Math.pow(1.18, S.level-1));
+      toast(`⬆️ Niveau ${S.level} ! (${titleForLevel(S.level)})`);
+      pushLog(levelUpLine());
+      checkStory();
+
+      if (S.level % 3 === 0){
+        S.talentPoints += 1;
+        toast("🧠 +1 point talent");
+        pushLog("🧠 Tu gagnes 1 point de talent.");
+      }
+
+      refreshBossAvailability();
+    }
+
+    checkAchievements();
+  }
+
+  // ---------- Costs ----------
+  function costFor(up, level){
+    let c = up.baseCost * Math.pow(1.28, level);
+    c *= (1 - dealsDiscount());
+    return Math.floor(c);
+  }
+
+  // ---------- Loot ----------
+  function rollLoot(){
+    const out = [];
+    for (const it of LootTable){
+      const bonus = (S.flags.betterEvents ? 0.04 : 0) + luckBonus();
+      if (Math.random() < it.p + bonus) out.push(it.name);
+    }
+    return out;
+  }
+
+  // ---------- Collection Drops ----------
+  function dropMods(){
+    const z = zoneObj();
+    return (z.mods && z.mods.drop) ? z.mods.drop : {common:1,uncommon:1,rare:1,epic:1,legendary:1,iconic:1};
+  }
+
+  function softPityFactor(type){
+    if (type === "legendary"){
+      return 1 + clamp(S.pity.legendary / 18000, 0, 1.2);
+    }
+    if (type === "iconic"){
+      return 1 + clamp(S.pity.iconic / 40000, 0, 2.0);
+    }
+    return 1;
+  }
+
+  function tryCollectibleDrop(intensity=1.0){
+    const mods = dropMods();
+    const z = zoneObj();
+    const curse = (S.world && S.world.curse) ? S.world.curse : 0;
+    const curseBonus = (z.id === "z_catacombs" || z.id === "z_deepcat") ? (0.01 * curse) : 0;
+
+    const collector = 1 + collectorBonus() + (luckBonus()*0.25);
+    const risk = z.mods.risk || 0;
+    const riskPenalty = (S.flags.lessRisk || S.equip["Charme"]==="Pacte des Bulles") ? 0.0 : risk * 0.25;
+
+    const order = ["iconic","legendary","epic","rare","uncommon","common"];
+    for (const rid of order){
+      const r = BottleRarities.find(x => x.id === rid);
+      if (!r) continue;
+
+      let p = r.baseP * (mods[rid]||1) * collector * intensity + curseBonus;
+      if (rid === "legendary") p *= softPityFactor("legendary");
+      if (rid === "iconic") p *= softPityFactor("iconic");
+      p *= (1 - riskPenalty);
+
+      if (Math.random() < p){
+        const item = pick(BottlePool[rid]);
+        addCollectible(item, 1);
+        S.stats.collectiblesFound += 1;
+        if (rid === "legendary") { S.stats.legendariesFound += 1; S.pity.legendary = 0; }
+        else S.pity.legendary += 1;
+
+        if (rid === "iconic"){ S.stats.iconicsFound += 1; S.pity.iconic = 0; unlockLore("l_iconic_hint"); }
+        else S.pity.iconic += 1;
+
+        const badge = `${r.emoji} ${r.label}`;
+        toast(`🎁 Drop ${badge}`);
+        pushLog(`🎁 Collection: ${badge} — "${item}"`);
+        if (rid === "iconic") addItem("Cuvée Iconique", 1);
+
+        if (["rare","epic","legendary","iconic"].includes(rid)) gainRep(1);
+
+        checkAchievements();
+        renderAll();
+        return true;
+      }
+    }
+
+    S.pity.legendary += 0.20;
+    S.pity.iconic += 0.12;
+    return false;
+  }
+
+  // ---------- Quests ----------
+  const QuestTemplates = [
+    { kind:"bottles", title:"Mise en place", desc:"Récolter du volume pour une expédition." },
+    { kind:"bottles", title:"Tirage express", desc:"On a besoin d’un volume propre, rapidement." },
+    { kind:"item",    title:"Chasse aux plans", desc:"Récupérer des documents rares." },
+    { kind:"item",    title:"Craie sacrée", desc:"La cave réclame une relique." },
+    { kind:"clicks",  title:"Série de clics", desc:"La cave veut t'entendre travailler." },
+    { kind:"buy",     title:"Investissements", desc:"Acheter des upgrades pour accélérer." },
+    { kind:"collect", title:"Collection ciblée", desc:"Trouver une bouteille de collection d’une rareté donnée." },
+  ];
+
+  function questSlots(){ return 3 + getTalentRank("t_slots"); }
+
+  function newQuest(){
+    if (S.quests.length >= questSlots()){ toast("Slots de quêtes pleins."); return; }
+
+    const pool = QuestTemplates.slice();
+    if (S.boss.unlocked) pool.push({ kind:"boss", title:"Prime de boss", desc:"Vaincre un boss en service." });
+
+    const t = pick(pool);
+    const q = { id: "q_" + Math.random().toString(16).slice(2), title: t.title, desc: t.desc, kind: t.kind, req: {}, reward: {} };
+
+    const lv = S.level;
+    if (t.kind === "bottles"){
+      const need = Math.floor(60 * Math.pow(1.24, lv-1) * (0.85 + Math.random()*0.35));
+      q.req = { bottles: need };
+      q.reward = { bottles: Math.floor(need * (0.35 + Math.random()*0.25)), xp: Math.floor(10 * Math.pow(1.14, lv-1)), corks: Math.floor(12 * Math.pow(1.08, lv-1)), loot: rollLoot() };
+    } else if (t.kind === "item"){
+      const item = (Math.random()<0.60) ? "Plan de presse" : "Relique de craie";
+      const qty = (item === "Relique de craie") ? 1 : (Math.random()<0.55 ? 1 : 2);
+      q.req = { item, qty };
+      q.reward = { bottles: Math.floor(160 * Math.pow(1.20, lv-1) * (0.8 + Math.random()*0.6)), xp: Math.floor(16 * Math.pow(1.14, lv-1)), corks: Math.floor(16 * Math.pow(1.09, lv-1)), loot: rollLoot() };
+    } else if (t.kind === "clicks"){
+      const need = Math.floor(50 * Math.pow(1.20, lv-1) * (0.8 + Math.random()*0.4));
+      q.req = { clicks: need, startClicks: S.stats.totalClicks };
+      q.reward = { bottles: Math.floor(220 * Math.pow(1.18, lv-1) * (0.7 + Math.random()*0.6)), xp: Math.floor(18 * Math.pow(1.14, lv-1)), corks: Math.floor(18 * Math.pow(1.09, lv-1)), loot: rollLoot() };
+    } else if (t.kind === "buy"){
+      const need = Math.max(1, Math.floor(1 + lv/6));
+      q.req = { buys: need, startBuys: S.stats.totalUpgradesBought };
+      q.reward = { bottles: Math.floor(300 * Math.pow(1.16, lv-1) * (0.7 + Math.random()*0.7)), xp: Math.floor(22 * Math.pow(1.14, lv-1)), corks: Math.floor(22 * Math.pow(1.09, lv-1)), loot: rollLoot() };
+    } else if (t.kind === "collect"){
+      const targets = ["rare","epic","legendary","iconic"];
+      const rarity = (Math.random() < 0.65) ? pick(["rare","epic"]) : pick(targets);
+      q.req = { rarity, startFound: S.stats.collectiblesFound };
+      q.reward = { bottles: Math.floor(420 * Math.pow(1.12, lv-1) * (0.8 + Math.random()*0.6)), xp: Math.floor(28 * Math.pow(1.12, lv-1)), corks: Math.floor(55 * Math.pow(1.08, lv-1)), loot: rollLoot() };
+    } else if (t.kind === "boss"){
+      q.req = { boss: 1, startBoss: S.stats.bossesDefeated };
+      q.reward = { bottles: Math.floor(600 * Math.pow(1.14, lv-1) * (0.8 + Math.random()*0.6)), xp: Math.floor(35 * Math.pow(1.12, lv-1)), corks: Math.floor(60 * Math.pow(1.07, lv-1)), loot: rollLoot().concat(["Bouchon ancien"]) };
+    }
+
+    S.quests.push(q);
+    pushLog(`📜 Nouvelle quête: "${q.title}"`);
+    renderAll();
+  }
+
+  function rerollQuest(){
+    const cost = Math.floor(260 * Math.pow(1.22, S.level-1));
+    if (S.bottles < cost){ toast(`Reroll = ${fmt(cost)} bouteilles (plus cher).`); return; }
+    if (S.quests.length === 0){ toast("Aucune quête à reroll."); return; }
+    spendBottles(cost);
+    const idx = Math.floor(Math.random()*S.quests.length);
+    const removed = S.quests.splice(idx,1)[0];
+    pushLog(`🔁 Quête reroll: "${removed.title}" (coût: ${fmt(cost)})`);
+    newQuest();
+  }
+
+  function questProgress(q){
+    if (q.kind === "bottles"){
+      return { cur: S.bottles, max: q.req.bottles, ok: S.bottles >= q.req.bottles, label:`Donner ${fmt(q.req.bottles)} bouteilles` };
+    }
+    if (q.kind === "item"){
+      const cur = S.inv[q.req.item]||0;
+      return { cur, max: q.req.qty, ok: cur >= q.req.qty, label:`Donner ${q.req.qty}× ${q.req.item}` };
+    }
+    if (q.kind === "clicks"){
+      const cur = S.stats.totalClicks - (q.req.startClicks||0);
+      return { cur, max: q.req.clicks, ok: cur >= q.req.clicks, label:`Faire ${q.req.clicks} clics` };
+    }
+    if (q.kind === "buy"){
+      const cur = S.stats.totalUpgradesBought - (q.req.startBuys||0);
+      return { cur, max: q.req.buys, ok: cur >= q.req.buys, label:`Acheter ${q.req.buys} upgrades` };
+    }
+    if (q.kind === "collect"){
+      const r = q.req.rarity;
+      const rObj = BottleRarities.find(x => x.id === r);
+      const gainedAny = (S.stats.collectiblesFound - (q.req.startFound||0)) >= 1;
+      const hasR = Object.keys(S.collection).some(n => rarityByItem(n).id === r);
+      const ok = gainedAny && hasR;
+      return { cur: ok ? 1 : 0, max: 1, ok, label:`Trouver une bouteille de collection: ${rObj ? (rObj.emoji+" "+rObj.label) : r}` };
+    }
+    if (q.kind === "boss"){
+      const cur = S.stats.bossesDefeated - (q.req.startBoss||0);
+      return { cur, max: 1, ok: cur >= 1, label:`Vaincre 1 boss` };
+    }
+    return { cur:0, max:1, ok:false, label:"—" };
+  }
+
+  function completeQuest(qid){
+    const idx = S.quests.findIndex(q => q.id === qid);
+    if (idx < 0) return;
+    const q = S.quests[idx];
+    const p = questProgress(q);
+    if (!p.ok){ toast("Objectif pas atteint."); return; }
+
+    if (q.kind === "bottles") spendBottles(q.req.bottles);
+    if (q.kind === "item") spendItem(q.req.item, q.req.qty);
+
+    if (q.reward.bottles) gainBottles(q.reward.bottles, "quest");
+    if (q.reward.xp) gainXP(q.reward.xp);
+    if (q.reward.corks) gainCorks(q.reward.corks);
+    if (q.reward.loot && q.reward.loot.length){
+      for (const it of q.reward.loot) addItem(it, 1);
+      pushLog(`🎁 Loot: ${q.reward.loot.join(", ")}`);
+    }
+
+    if (q.kind === "collect") gainRep(3);
+
+    S.quests.splice(idx, 1);
+    S.questsDone += 1;
+    // Reset immédiat : on remplace automatiquement la quête complétée
+    if (S.quests.length < questSlots()) newQuest();
+    toast(`✅ Quête: ${q.title}`);
+    pushLog(`✅ "${q.title}" terminée.`);
+    checkAchievements();
+    renderAll();
+  }
+
+  // ---------- Daily ----------
+  function todayStr(){
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+
+  function rollDaily(){
+    const lv = S.level;
+    const k = (S.daily.serial||0);
+    // Difficulté douce qui grimpe à chaque contrat complété
+    const tier = 1 + Math.floor(k/5);
+    const scale = 1 + k*0.04;
+
+    const tasks = [];
+    tasks.push({ id:"d_bottles", type:"bottles", title:"Stock du contrat", target: Math.floor(520 * Math.pow(1.12, Math.max(0,lv-1)) * scale), start: S.stats.runBottlesEarned });
+    tasks.push({ id:"d_quests", type:"quests", title:"Chaîne de service", target: 2 + Math.floor(tier/2), start: S.questsDone });
+    tasks.push({ id:"d_collect", type:"collect", title:"Chasse au trésor", target: (tier>=3 ? 2 : 1), start: S.stats.collectiblesFound });
+
+    S.daily.tasks = tasks;
+    S.daily.claimed = false;
+    S.daily.date = todayStr(); // conservé pour compatibilité
+  }
+
+  function ensureDaily(){
+    if (!S.daily.tasks || S.daily.tasks.length === 0){
+      rollDaily();
+      pushLog("📑 Nouveau contrat.");
+    }
+  }
+
+  function dailyProgress(task){
+    if (task.type === "bottles"){
+      const cur = S.stats.runBottlesEarned - (task.start||0);
+      return { cur, max: task.target, ok: cur >= task.target, label:`Gagner ${fmt(task.target)} bouteilles (run)` };
+    }
+    if (task.type === "quests"){
+      const cur = S.questsDone - (task.start||0);
+      return { cur, max: task.target, ok: cur >= task.target, label:`Compléter ${task.target} quêtes` };
+    }
+    if (task.type === "collect"){
+      const cur = S.stats.collectiblesFound - (task.start||0);
+      return { cur, max: task.target, ok: cur >= task.target, label:`Trouver ${task.target} bouteille(s) de collection` };
+    }
+    return {cur:0,max:1,ok:false,label:"—"};
+  }
+
+  function dailyCompleted(){
+    return S.daily.tasks.length && S.daily.tasks.every(t => dailyProgress(t).ok);
+  }
+
+  function claimDaily(){
+    ensureDaily();
+    if (S.daily.claimed){ toast("Déjà réclamé."); return; }
+    if (!dailyCompleted()){ toast("Contrat pas terminé."); return; }
+
+    // Chaîne = nombre de contrats complétés (capée pour éviter l'inflation infinie)
+    S.daily.streak = Math.min(25, (S.daily.streak||0) + 1);
+
+    const baseCorks = 90 + S.level*4;
+    const streakBonus = Math.min(260, (S.daily.streak||0) * 14);
+    gainCorks(baseCorks + streakBonus);
+    gainRep(2);
+
+    const loot = rollLoot();
+    if (Math.random() < 0.25 + luckBonus()) loot.push("Bouchon ancien");
+    for (const it of loot) addItem(it, 1);
+
+    if (Math.random() < 0.25 + (collectorBonus()*0.15)){
+      tryCollectibleDrop(2.0);
+    }
+
+    S.daily.claimed = true;
+    toast("🎁 Contrat réclamé !");
+    pushLog(`🎁 Contrat : +${fmt(baseCorks+streakBonus)} corks + coffre + rep`);
+
+    // Reset immédiat : nouveau contrat
+    S.daily.serial = (S.daily.serial||0) + 1;
+    rollDaily();
+    S.daily.claimed = false;
+
+    renderAll();
+  }
+
+  // ---------- Branching Events ----------
+  let nextEventAt = Date.now() + rand(26000, 76000);
+
+  function eventInterval(){
+    const r = getTalentRank("t_events");
+    const z = zoneObj();
+    const factor = 1 - clamp(r*0.06, 0, 0.28);
+    return factor * (z.mods.eventFreq || 1);
+  }
+
+  function modalActive(){ return !!S.modal.active; }
+
+  function showChoice({title, text, choices, hint=""}){
+    S.modal.active = true;
+    $("modalTitle").textContent = title;
+    $("modalText").textContent = text;
+    $("modalHint").textContent = hint;
+    const box = $("modalChoices");
+    box.innerHTML = "";
+    for (const c of choices){
+      const b = document.createElement("button");
+      b.textContent = c.label;
+      b.addEventListener("click", () => {
+        try{ c.effect && c.effect(); } finally {
+          S.modal.active = false;
+          $("modal").classList.remove("active");
+          renderAll();
+        }
+      });
+      box.appendChild(b);
+    }
+    $("modal").classList.add("active");
+    renderAll();
+  }
+
+  function unlockLore(id){
+    if (!id) return;
+    if (!S.codex[id]){
+      S.codex[id] = true;
+      const e = LoreEntries.find(x => x.id === id);
+      if (e){
+        toast("📖 Lore débloqué");
+        pushLog(`📖 Codex: "${e.title}"`);
+      }
+    }
+  }
+
+  function tryEvent(){
+    if (modalActive()) return;
+    if (Date.now() < nextEventAt) return;
+
+
+// Chaînes : si une chaîne est active, on joue l'étape suivante
+if (S.eventChain && S.eventChain.active){
+  chainEvent();
+  return;
+}
+// Chance de démarrer une chaîne (multi-étapes)
+if (!S.eventChain.active && S.level >= 8 && Math.random() < 0.06){
+  const choose = (S.zone === "z_catacombs" || S.reputation >= 40) ? (Math.random()<0.5 ? "ch_catacombs" : "ch_contract") : "ch_contract";
+  if (startChain(choose)){
+    chainEvent();
+    return;
+  }
+}
+
+    const z = zoneObj();
+    const baseMin = 32000, baseMax = (S.flags.betterEvents ? 58000 : 86000);
+    const f = eventInterval();
+    nextEventAt = Date.now() + rand(Math.floor(baseMin*f), Math.floor(baseMax*f));
+
+    const branchP = 0.28 + (S.reputation >= 50 ? 0.06 : 0) + (z.id==="z_salon" ? 0.12 : 0);
+    if (Math.random() < branchP){
+      return branchingEvent();
+    }
+
+    const options = [
+      () => {
+        const gain = Math.floor(60 * Math.pow(1.12, S.level-1));
+        gainBottles(gain, "event");
+        gainCorks(10 + S.level*0.8);
+        pushLog(`📰 Un caviste passe “juste regarder”… il repart avec une caisse. (+${fmt(gain)} bouteilles)`);
+      },
+      () => {
+        const risk = (z.mods.risk||0);
+        const riskMul = (S.flags.lessRisk || S.equip["Charme"]==="Pacte des Bulles") ? 0.55 : 1.0;
+        const loss = Math.floor(22 * Math.pow(1.10, S.level-1) * (1 + risk) * riskMul);
+        S.bottles = Math.max(0, S.bottles - loss);
+        pushLog(`🫠 Un carton lâche dans l’escalier. (-${fmt(loss)} bouteilles)`);
+      },
+      () => {
+        const loot = rollLoot();
+        if (!loot.length){
+          pushLog(`🕯️ Un coin de cave… vide. (ambiance)`);
+          return;
+        }
+        for (const it of loot) addItem(it, 1);
+        pushLog(`🗝️ Cachette découverte: ${loot.join(", ")}`);
+      },
+      () => {
+        const boost = (S.flags.betterEvents ? 2.2 : 1.7);
+        const sec = rand(10, 18);
+        const { secMult } = mults();
+        const bonus = S.perSec * sec * boost * secMult;
+        gainBottles(bonus, "event");
+        pushLog(`⚙️ Série parfaite pendant ${sec}s. (+${fmt(bonus)} bouteilles)`);
+      },
+    ];
+    pick(options)();
+    renderAll();
+  }
+
+  function branchingEvent(){
+    const z = zoneObj();
+    const events = [];
+
+    events.push(() => {
+      const repGain = (z.id==="z_salon" ? 10 : 6);
+      const cost = Math.floor(120 * Math.pow(1.10, S.level-1));
+      showChoice({
+        title:"🧑‍💼 Visiteur pro : importateur",
+        text:`Un importateur te demande une dégustation “sans pression”. Il observe tout : la cave, ta posture, ta manière de parler.\n\nQue fais-tu ?`,
+        hint:`Option A = relation / reputation. Option B = volume immédiat. (La cave se souvient.)`,
+        choices:[
+          { label:`Offrir une dégustation (coût ${fmt(cost)} bouteilles)`, effect: () => {
+              if (!spendBottles(cost)){ toast("Pas assez de bouteilles."); pushLog("Le visiteur repart : pas de dégustation."); return; }
+              gainRep(repGain);
+              addAffinity("importer", 4);
+              gainXP(20 + S.level);
+              tryCollectibleDrop(2.6);
+              unlockLore("l_choice_1");
+              pushLog(`🥂 Tu offres une dégustation. (+${repGain} rep)`);
+            }},
+          { label:"Pousser un deal rapide (volume)", effect: () => {
+              const gain = Math.floor(320 * Math.pow(1.12, S.level-1));
+              gainBottles(gain, "event");
+              addAffinity("smuggler", 2);
+              gainRep(-4);
+              unlockLore("l_choice_2");
+              pushLog(`🧾 Deal rapide. (+${fmt(gain)} bouteilles, rep -4)`);
+            }},
+        ]
+      });
+    });
+
+    events.push(() => {
+      const loot = pick(["Lettre d’importateur","Étiquette dorée","Plan de presse"]);
+      showChoice({
+        title:"📜 Archives trouvées",
+        text:`Tu trouves un dossier : papier épais, dates, signatures. Il y a un élément notable : "${loot}".\n\nQue fais-tu ?`,
+        hint:"Garder = lore + bonus discret. Vendre = corks immédiats.",
+        choices:[
+          { label:"Garder pour les archives", effect: () => {
+              addItem(loot, 1);
+              unlockLore(z.id==="z_chalk" ? "l_chalk" : "l_entry");
+              addAffinity("archivist", 3);
+              gainRep(3);
+              S.pity.legendary += 40;
+              S.pity.iconic += 20;
+              pushLog(`📚 Tu archives le document. (+rep, +pity)`);
+            }},
+          { label:"Vendre à un antiquaire (corks)", effect: () => {
+              gainCorks(120 + S.level*6);
+              addAffinity("smuggler", 1);
+              gainRep(-1);
+              pushLog(`💱 Tu vends le dossier. (+corks, rep -1)`);
+            }},
+        ]
+      });
+    });
+
+    if (z.id === "z_catacombs"){
+      events.push(() => {
+        showChoice({
+          title:"🕳️ Mur creux (catacombes)",
+          text:"Un mur sonne creux. Derrière, des bouteilles scellées… et des traces récentes.\n\nTu peux ouvrir maintenant — ou marquer l’endroit et revenir plus tard.",
+          hint:"Ouvrir = gros loot potentiel + risque. Marquer = petit bonus sûr + lore.",
+          choices:[
+            { label:"Forcer l'ouverture", effect: () => {
+                const riskMul = (S.flags.lessRisk || S.equip["Charme"]==="Pacte des Bulles") ? 0.7 : 1.0;
+                if (Math.random() < 0.35 * riskMul){
+                  const loss = Math.floor(420 * Math.pow(1.10, S.level-1));
+                  S.bottles = Math.max(0, S.bottles - loss);
+                  pushLog(`🫥 Piège grossier. (-${fmt(loss)} bouteilles)`);
+                } else {
+                  addAffinity("smuggler", 3);
+                  tryCollectibleDrop(4.0);
+                  tryCollectibleDrop(2.2);
+                  const mats = rollLoot(); mats.forEach(it => addItem(it,1));
+                  gainSigils(1);
+                  pushLog("🏛️ Cache ouverte. (drop + sigil)");
+                }
+              }},
+            { label:"Marquer & sécuriser", effect: () => {
+                gainRep(4);
+                addAffinity("archivist", 2);
+                unlockLore("l_catacombs");
+                S.pity.iconic += 150;
+                pushLog("✍️ Tu marques l'endroit. (+rep, +pity iconic)");
+              }},
+          ]
+        });
+      });
+    }
+
+    pick(events)();
+  }
+
+  // ---------- Achievements ----------
+  function checkAchievements(){
+    for (const a of Ach){
+      if (!S.achievements[a.id] && a.test(S)){
+        S.achievements[a.id] = true;
+        toast(`🏆 Succès: ${a.name}`);
+        pushLog(`🏆 Succès débloqué: ${a.name}`);
+      }
+    }
+  }
+
+  // ---------- Upgrades ----------
+  function upgradeUnlocked(up){ return up.unlock ? up.unlock(S) : true; }
+
+  function buyUpgrade(id){
+    const up = Upgrades.find(u => u.id === id);
+    if (!up || !upgradeUnlocked(up)) return;
+
+    const lvl = S.upgrades[id] || 0;
+    if (lvl >= up.max){ toast("Upgrade au max."); return; }
+
+    const cost = costFor(up, lvl);
+    if (S.bottles < cost){ toast(`Il te faut ${fmt(cost)} bouteilles.`); return; }
+
+    if (up.reqItem){
+      const {name, qty} = up.reqItem;
+      if (!hasItem(name, qty)){ toast(`Il te faut: ${qty}× ${name}.`); return; }
+    }
+
+    spendBottles(cost);
+    if (up.reqItem) spendItem(up.reqItem.name, up.reqItem.qty);
+
+    S.upgrades[id] = lvl + 1;
+    S.stats.totalUpgradesBought += 1;
+
+    if (up.kind === "perClick") S.perClick += up.add;
+    if (up.kind === "perSec")   S.perSec   += up.add;
+    if (up.kind === "corksPerSec") S.corksPerSec += up.add;
+    if (up.kind === "flag")     S.flags[up.flag] = true;
+    if (up.kind === "rep")      gainRep(up.add);
+
+    if (up.id === "u_archive") unlockLore("l_entry");
+
+    toast(`✅ ${up.name}`);
+    pushLog(`🛠️ Upgrade: ${up.name} (niveau ${S.upgrades[id]}/${up.max})`);
+    checkAchievements();
+    renderAll();
+  }
+
+  // ---------- Talents ----------
+  function buyTalent(id){
+    const t = Talents.find(x => x.id === id);
+    if (!t) return;
+    if (!talentUnlocked(t)){ toast("Pré-requis non remplis."); return; }
+
+    const r = getTalentRank(id);
+    if (r >= t.max){ toast("Talent au max."); return; }
+    if (S.talentPoints <= 0){ toast("Pas de point talent."); return; }
+
+    S.talentPoints -= 1;
+    S.talents[id] = r + 1;
+
+    if (id === "t_boss" && S.talents[id] >= 1){
+      S.boss.unlocked = true;
+      pushLog("👹 Les boss se réveillent. (super idée)");
+      toast("Boss débloqués");
+      refreshBossAvailability();
+    }
+
+    if (id === "t_zone" && S.talents[id] >= 1){
+      gainRep(8);
+      pushLog("🗺️ Tu sais lire les couloirs. (+rep)");
+    }
+
+    renderAll();
+  }
+
+  // ---------- Equip ----------
+  function craftRecipe(id){
+    const r = Recipes.find(x => x.id === id);
+    if (!r) return;
+    if (S.equipOwned[r.item]){ toast("Déjà fabriqué."); return; }
+
+    for (const [it,qty] of Object.entries(r.req)){
+      if (it === "Sceau (Sigil)"){
+        if (S.sigils < qty){ toast("Sigils manquants."); return; }
+      } else if (it === "Cuvée Iconique"){
+        if (!hasItem("Cuvée Iconique", qty)){ toast("Il te faut une cuvée iconique (token)."); return; }
+      } else {
+        if (!hasItem(it, qty)){ toast("Matériaux manquants."); return; }
+      }
+    }
+
+    for (const [it,qty] of Object.entries(r.req)){
+      if (it === "Sceau (Sigil)") spendSigils(qty);
+      else if (it === "Cuvée Iconique") spendItem("Cuvée Iconique", qty);
+      else spendItem(it, qty);
+    }
+
+    S.equipOwned[r.item] = true;
+    toast(`🛠️ Fabriqué: ${r.item}`);
+    pushLog(`🛠️ Tu fabriques ${r.item}.`);
+
+    if (!S.equip[r.slot]) S.equip[r.slot] = r.item;
+    renderAll();
+  }
+
+  function equipItem(slot, item){
+    if (!EquipSlots.includes(slot)) return;
+    if (item !== null && !S.equipOwned[item]) return;
+    S.equip[slot] = item;
+
+    if (item === "Pacte des Bulles") S.flags.lessRisk = true;
+    if (item === "Outils du Temps") S.boss.bossTimeBonus = 5;
+
+    toast(item ? `Équipé: ${item}` : "Déséquipé");
+    renderAll();
+  }
+
+  function buyAuctionShop(id){
+    const it = AuctionShop.find(x => x.id === id);
+    if (!it) return;
+    const costSig = it.cost.sigils||0;
+    const costC = it.cost.corks||0;
+    if (S.equipOwned[it.item]){ toast("Déjà possédé."); return; }
+    if (S.sigils < costSig || S.corks < costC){ toast("Pas assez de ressources."); return; }
+
+    spendSigils(costSig);
+    spendCorks(costC);
+    S.equipOwned[it.item] = true;
+    if (!S.equip[it.slot]) S.equip[it.slot] = it.item;
+
+    if (it.effect.lessRisk) S.flags.lessRisk = true;
+    if (it.effect.bossTime) S.boss.bossTimeBonus = it.effect.bossTime;
+
+    toast(`🏛️ Acheté: ${it.item}`);
+    pushLog(`🏛️ Maison des Enchères : ${it.item} acquis.`);
+    renderAll();
+  }
+
+  // ---------- Auction (sell collectibles) ----------
+  function collectibleValue(name){
+    const r = rarityByItem(name);
+    const repBonus = 1 + clamp(S.reputation/200, 0, 0.25);
+    const corks = Math.floor(r.corks * repBonus);
+    const sigils = r.sigils;
+    return { r, corks, sigils };
+  }
+
+  function sellCollectible(name, qty){
+    if (!hasCollectible(name, qty)){ toast("Quantité insuffisante."); return; }
+    const { r, corks, sigils } = collectibleValue(name);
+    spendCollectible(name, qty);
+    gainCorks(corks * qty);
+    if (sigils) gainSigils(sigils * qty);
+    // Smuggler perk: small bonus chance to get extra sigil on high-end sales
+    if (sigils && Math.random() < (npcSigilBonus() + setSigilBonusChance())){
+      gainSigils(1);
+      toast("🔱 Bonus sigil (contrebandier)");
+    }
+
+    if (r.id === "iconic") gainRep(6);
+    else if (r.id === "legendary") gainRep(3);
+    else if (r.id === "epic") gainRep(1);
+
+    pushLog(`💱 Vendu: ${qty}× "${name}" (+${fmt(corks*qty)} corks${sigils?`, +${sigils*qty} sigils`:``})`);
+    renderAll();
+  }
+
+  // ---------- Boss ----------
+  function refreshBossAvailability(){
+    S.boss.unlocked = S.boss.unlocked || (S.level >= 12);
+    if (!S.boss.unlocked) return;
+
+    const gate = 12;
+    const step = 5;
+    if (S.level < gate) return;
+
+    const should = gate + Math.floor((S.level - gate) / step) * step;
+    if (should <= S.boss.lastSpawnLevel) return;
+
+
+// Choix boss selon niveau (bestiary)
+const lv = S.level;
+let pickId = "b_audit";
+if (lv >= 28) pickId = "b_cellarjudge";
+else if (lv >= 22) pickId = "b_labelreaper";
+else if (lv >= 17) pickId = "b_bubblewraith";
+else if (lv >= 14) pickId = "b_corkwyrm";
+else pickId = pick(Bosses).id;
+
+    S.boss.available = true;
+    S.boss.id = pickId;
+    S.boss.lastSpawnLevel = should;
+    const meta = bossMeta(S.boss.id);
+    pushLog(`👹 Un boss s'est invité : ${meta?meta.id:S.boss.id}${meta?(' — '+meta.title):''}`);
+    toast("Boss disponible !");
+    renderBossButton();
+  }
+
+  function bossObj(){
+    if (!S.boss.active) return null;
+    const b = Bosses.find(x => x.id === S.boss.id);
+    return b || Bosses[0];
+  }
+
+  function startBoss(){
+    if (!S.boss.unlocked || !S.boss.available || S.boss.active) return;
+    const b = Bosses.find(x => x.id === S.boss.id) || pick(Bosses);
+
+    const scale = 1 + (S.level-1)*0.05 + (S.prestige.times)*0.10;
+    const hp = Math.floor(b.hp * scale);
+
+    S.boss.active = true;
+    S.boss.available = false;
+    S.boss.hpMax = hp;
+    S.boss.hp = hp;
+    S.boss.phaseNote = "";
+
+    const bonus = (S.boss.bossTimeBonus || 0);
+    S.boss.endsAt = Date.now() + (b.time + bonus) * 1000;
+
+    const meta = bossMeta(b.id);
+    toast(`👹 ${b.name} !`);
+    if (meta) pushLog(`👹 ${b.name} — ${meta.title}`);
+    pushLog(`👹 Boss: ${b.name} (${b.time + bonus}s)`);
+    renderAll();
+  }
+
+  function attackBoss(power){
+    if (!S.boss.active) return false;
+    let dmg = Math.max(1, Math.floor(power));
+    const meta = bossMeta(S.boss.id);
+    const frac = (S.boss.hpMax>0) ? (S.boss.hp / S.boss.hpMax) : 1;
+    const ph = bossPhaseMod(meta, frac);
+    dmg *= ph.mod;
+    if (ph.note && ph.note !== S.boss.phaseNote){ S.boss.phaseNote = ph.note; pushLog(`⚡ Phase: ${ph.note}`); }
+
+    S.boss.hp = Math.max(0, S.boss.hp - dmg);
+    if (S.boss.hp <= 0){ winBoss(); return true; }
+    return true;
+  }
+
+  function winBoss(){
+    const b = bossObj();
+    if (!b) return;
+    S.boss.active = false;
+
+    const corks = b.corks + Math.floor(S.level*2);
+    gainCorks(corks);
+    gainXP(40 + S.level*2);
+
+    for (const it of b.loot){
+      addItem(it, 1);
+      if (it.startsWith("Relique:")){
+        S.equipOwned[it] = true;
+        if (!S.equip["Relique"]) S.equip["Relique"] = it;
+      }
+    }
+
+    const z = zoneObj();
+    const boost = (z.id==="z_vault" || z.id==="z_catacombs") ? 2.3 : 1.3;
+    if (Math.random() < 0.50) tryCollectibleDrop(boost);
+
+    if (Math.random() < 0.18 + luckBonus()) addItem("Bouchon ancien", 1);
+
+    S.stats.bossesDefeated += 1;
+    gainRep(2);
+
+    toast("🏆 Boss vaincu !");
+    pushLog(`🏆 ${b.name} vaincu : +${fmt(corks)} corks + loot`);
+    checkAchievements();
+    renderBossButton();
+    renderAll();
+  }
+
+  function failBoss(){
+    const b = bossObj();
+    S.boss.active = false;
+    const z = zoneObj();
+    const riskMul = (S.flags.lessRisk || S.equip["Charme"]==="Pacte des Bulles") ? 0.7 : 1.0;
+    const loss = Math.min(S.bottles, Math.floor(200 * Math.pow(1.15, S.level-1) * (1 + (z.mods.risk||0)) * riskMul));
+    S.bottles -= loss;
+    toast("⏳ Boss parti…");
+    pushLog(`⏳ ${b ? b.name : "Le boss"} s'en va. (-${fmt(loss)} bouteilles)`);
+    renderBossButton();
+    renderAll();
+  }
+
+  function renderBossButton(){
+    const btn = $("btnBoss");
+    if (!S.boss.unlocked){
+      btn.disabled = true;
+      btn.textContent = "👹 Boss (locked)";
+      return;
+    }
+    if (S.boss.active){
+      btn.disabled = false;
+      btn.textContent = "👹 Boss (actif)";
+      return;
+    }
+    if (S.boss.available){
+      const meta = bossMeta(S.boss.id);
+
+      btn.disabled = false;
+      btn.textContent = meta ? `👹 Lancer: ${meta.title}` : "👹 Lancer boss";
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "👹 Boss (—)";
+  }
+
+  // ---------- Prestige ----------
+  function prestigeEstimate(){
+    const base = Math.max(0, S.stats.runBottlesEarned);
+    const raw = Math.floor(Math.sqrt(base / 50000));
+    const mult = 1 + getTalentRank("t_essence") * 0.10;
+    return Math.max(0, Math.floor(raw * mult));
+  }
+  function canPrestige(){ return (S.level >= 10) && (prestigeEstimate() >= 1); }
+
+  function doPrestige(){
+    if (!canPrestige()){ toast("Pas encore. Atteins niv 10 + assez de progression."); return; }
+
+    const gain = prestigeEstimate();
+    S.prestige.essence += gain;
+    S.prestige.times += 1;
+    S.talentPoints += 1;
+    toast(`💠 +${gain} Essence`);
+    pushLog(`💠 Prestige ! +${gain} Essence.`);
+    checkStory();
+
+    S.bottles = 0;
+    S.perClick = 1;
+    S.perSec = 0;
+    S.corksPerSec = 0;
+
+    S.xp = 0;
+    S.level = 1;
+    S.xpNext = 25;
+
+    S.inv = {};
+    S.upgrades = {};
+    S.flags = {};
+    if (S.equip["Charme"]==="Pacte des Bulles") S.flags.lessRisk = true;
+
+    S.quests = [];
+    S.questsDone = 0;
+
+    S.boss.available = false;
+    S.boss.active = false;
+    S.boss.id = null;
+    S.boss.hp = 0;
+    S.boss.hpMax = 0;
+    S.boss.endsAt = 0;
+    S.boss.lastSpawnLevel = 0;
+
+    S.stats.runBottlesEarned = 0;
+
+    rollDaily();
+    if (!zoneUnlocked(zoneObj())) S.zone = "z_entry";
+
+    renderAll();
+  }
+
+  // ---------- ASCII Render ----------
+  function asciiArt(){
+    const lv = S.level;
+    const { globalMult } = mults();
+    const z = zoneObj();
+    const crown = (lv >= 35 ? "👑" : lv >= 22 ? "👑" : lv >= 14 ? "⭐" : lv >= 8 ? "✨" : "•");
+
+    if (S.boss.active){
+      const b = bossObj();
+      const meta = bossMeta(b ? b.id : S.boss.id);
+      const frac = (S.boss.hpMax>0) ? (S.boss.hp / S.boss.hpMax) : 1;
+      const ph = bossPhaseMod(meta, frac);
+      const dmgMod = ph.mod || 1;
+      const now = Date.now();
+      const left = Math.max(0, Math.ceil((S.boss.endsAt - now)/1000));
+      const w = 28;
+      const f = Math.round((S.boss.hp / S.boss.hpMax) * w);
+      const bar = "█".repeat(f) + "░".repeat(w-f);
+
+      return [
+`┌──────────────────────────────────────────────────────────┐`,
+`│ ${crown}  BOSS EN CAVE : ${(b ? b.name : "???").padEnd(40," ").slice(0,40)}│`,
+`├──────────────────────────────────────────────────────────┤`,
+`│ HP : ${String(S.boss.hp).padStart(6," ")} / ${String(S.boss.hpMax).padEnd(6," ")}  ${bar} │`,
+`│ Temps restant : ${String(left).padStart(2," ")}s                                         │`,
+`│ Phase: ${(S.boss.phaseNote||'—').padEnd(18,' ').slice(0,18)}  Mod: ${String(dmgMod.toFixed(2)+'×').padEnd(6,' ').slice(0,6)}                         │`,
+`│ Zone : ${(z.name).padEnd(52," ").slice(0,52)}│`,
+`│ Note: ${String((S.boss.phaseNote||ph.note|| (meta?meta.title:'')||'')).padEnd(56,' ').slice(0,56)}│`,
+`│ Clique “Récolter” pour attaquer (dégâts = /clic).         │`,
+`│ Coup de main = burst (CD).                                │`,
+`└──────────────────────────────────────────────────────────┘`,
+      ].join("\n");
+    }
+
+    const mood = (S.flags.betterEvents ? "📖" : "🕯️");
+    const gear = (S.perSec >= 10 ? "⚙️" : "🔧");
+    const t = titleForLevel(lv);
+
+    const icon = (z.id==="z_catacombs" ? "🕳️" : z.id==="z_salon" ? "🧑‍💼" : z.id==="z_vault" ? "🔒" : z.id==="z_chalk" ? "🪨" : "🚪");
+
+    return [
+`┌──────────────────────────────────────────────────────────┐`,
+`│  ${crown}  LA CAVE DES BULLES  ${mood}                    ${gear}   │`,
+`├──────────────────────────────────────────────────────────┤`,
+`│  Niveau : ${String(lv).padStart(2," ")}   Titre : ${t.padEnd(22," ").slice(0,22)}   Zone: ${icon} ${z.name.padEnd(20," ").slice(0,20)}│`,
+`│ Note: ${String((S.boss.phaseNote||ph.note|| (meta?meta.title:'')||'')).padEnd(56,' ').slice(0,56)}│`,
+`│   ____            ________                                │`,
+`│  / __ \\__  ____  / ____/ /___  __  __                     │`,
+`│ / /_/ / / / / / / /   / / __ \\/ / / /                     │`,
+`│/ ____/ /_/ / /_/ /___/ / /_/ / /_/ /                      │`,
+`│/_/    \\__,_/\\__, /____/_/\\____/\\__,_/                      │`,
+`│            /____/                                          │`,
+`│ Note: ${String((S.boss.phaseNote||ph.note|| (meta?meta.title:'')||'')).padEnd(56,' ').slice(0,56)}│`,
+`│  [🍾] ${fmt(S.bottles).padEnd(14," ")}  [🖱️] +${String(S.perClick).padEnd(7," ")} [⏱️] +${String(S.perSec).padEnd(7," ")}│`,
+`│  [💠] Essence ${String(S.prestige.essence).padEnd(10," ")}  [📈] Mult ${globalMult.toFixed(2)}×                     │`,
+`│  [🔱] Sigils ${String(Math.floor(S.sigils)).padEnd(10," ")}  [📣] Rep ${String(Math.floor(S.reputation)).padEnd(10," ")}                      │`,
+`│ Note: ${String((S.boss.phaseNote||ph.note|| (meta?meta.title:'')||'')).padEnd(56,' ').slice(0,56)}│`,
+`│  Hint : Collection = loot rare. Zones = modifs. Lore = :) │`,
+`└──────────────────────────────────────────────────────────┘`
+    ].join("\n");
+  }
+
+  // ---------- Tabs ----------
+  function initTabs(){
+    const tabs = $("tabs");
+    tabs.innerHTML = "";
+    for (const [label, id] of TabDefs){
+      const b = document.createElement("button");
+      b.className = "tabbtn";
+      b.textContent = label;
+      b.addEventListener("click", () => setTab(id, b));
+      tabs.appendChild(b);
+    }
+    setTab("sec_upgrades", tabs.querySelector("button"));
+  }
+
+  function setTab(id, btn){
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    const sec = document.getElementById(id);
+    if (sec) sec.classList.add("active");
+    document.querySelectorAll(".tabbtn").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    renderAll();
+  }
+
+  // ---------- Rendering ----------
+  function renderStatsBar(){
+    $("statBottles").textContent = `${fmt(S.bottles)} / ${fmt(storageCap())}`;
+    $("statPerClick").textContent = String(S.perClick);
+    $("statPerSec").textContent = String(S.perSec);
+
+    $("pillLevel").textContent = `Niveau ${S.level}`;
+    $("pillTitle").textContent = titleForLevel(S.level);
+
+    $("statXP").textContent = fmt(S.xp);
+    $("statXPNext").textContent = fmt(S.xpNext);
+
+    $("pillEssence").textContent = fmt(S.prestige.essence);
+    $("pillCorks").textContent = fmt(S.corks);
+    $("pillSigils").textContent = fmt(S.sigils);
+    $("pillRep").textContent = fmt(S.reputation);
+
+    const z = zoneObj();
+    $("pillZone").textContent = z.name;
+
+    const { globalMult } = mults();
+    $("statMult").textContent = `${globalMult.toFixed(2)}×`;
+
+    $("ascii").textContent = asciiArt();
+
+    $("hintLine").textContent =
+      S.boss.active ? "Boss actif : spam “Récolter” et balance “Coup de main”." :
+      (S.boss.available ? "Boss disponible : bouton 👹 pour lancer." :
+      "Objectifs : niv 10 → Prestige. Zone 6+ → Galerie. Rep 50 → Salon. Essence 20 → Catacombes.");
+  }
+
+  function renderLog(){
+    $("log").textContent = S.log.slice().reverse().map(l => "• " + l).join("\n");
+  }
+
+  function renderUpgrades(){
+    const box = $("upgrades");
+    if (!box) return;
+    box.innerHTML = "";
+
+    for (const up of Upgrades){
+      if (!upgradeUnlocked(up)) continue;
+
+      const lvl = S.upgrades[up.id] || 0;
+      const maxed = lvl >= up.max;
+      const cost = costFor(up, lvl);
+
+      const div = document.createElement("div");
+      div.className = "card";
+      div.style.padding = "10px";
+      div.style.marginBottom = "10px";
+
+      const req = up.reqItem ? ` | req: ${up.reqItem.qty}× ${up.reqItem.name}` : "";
+      div.innerHTML = `
+        <div class="row" style="justify-content:space-between">
+          <div style="min-width: 260px;">
+            <b>${up.name}</b> <span class="muted small">(${lvl}/${up.max})</span>
+            <div class="muted small">${up.desc}${req}</div>
+          </div>
+          <div class="row">
+            <span class="pill small">Coût: <b>${fmt(cost)}</b></span>
+            <button ${maxed ? "disabled":""} data-buy="${up.id}">${maxed ? "MAX" : "Acheter"}</button>
+          </div>
+        </div>
+      `;
+      box.appendChild(div);
+    }
+
+    box.querySelectorAll("button[data-buy]").forEach(b => {
+      b.addEventListener("click", () => buyUpgrade(b.getAttribute("data-buy")));
+    });
+  }
+
+  function renderQuests(){
+    $("questSlots").textContent = String(questSlots());
+    const box = $("quests");
+    if (!box) return;
+    box.innerHTML = "";
+
+    if (S.quests.length === 0){
+      const d = document.createElement("div");
+      d.className = "muted";
+      d.textContent = "Aucune quête active. Clique sur “Nouvelle quête”.";
+      box.appendChild(d);
+      return;
+    }
+
+    for (const q of S.quests){
+      const p = questProgress(q);
+      const rew = [];
+      if (q.reward.bottles) rew.push(`+${fmt(q.reward.bottles)} bouteilles`);
+      if (q.reward.xp) rew.push(`+${fmt(q.reward.xp)} XP`);
+      if (q.reward.corks) rew.push(`+${fmt(q.reward.corks)} corks`);
+      if (q.reward.loot?.length) rew.push(`loot: ${q.reward.loot.join(", ")}`);
+
+      const div = document.createElement("div");
+      div.className = "card";
+      div.style.padding = "10px";
+      div.style.marginBottom = "10px";
+      div.innerHTML = `
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <b>${q.title}</b>
+            <div class="muted small">${q.desc}</div>
+            <div class="small" style="margin-top:6px">🎯 <b>Objectif</b> : ${p.label} <span class="muted">(${fmt(p.cur)}/${fmt(p.max)})</span></div>
+            <div class="small">🎁 <b>Récompense</b> : ${rew.join(" | ")}</div>
+          </div>
+          <div class="row">
+            <button ${p.ok ? "" : "disabled"} data-done="${q.id}">${p.ok ? "Valider" : "Manque…"}</button>
+          </div>
+        </div>
+      `;
+      box.appendChild(div);
+    }
+
+    box.querySelectorAll("button[data-done]").forEach(b => {
+      b.addEventListener("click", () => completeQuest(b.getAttribute("data-done")));
+    });
+  }
+
+  function renderDaily(){
+    ensureDaily();
+    const box = $("daily");
+    if (!box) return;
+    box.innerHTML = "";
+
+    const date = S.daily.date || todayStr(); // compat
+    const streak = S.daily.streak || 0;
+
+    const head = document.createElement("div");
+    head.className = "row";
+    head.innerHTML = `
+      <span class="pill">📑 Contrat #<b>${(S.daily.serial||0)+1}</b></span>
+      <span class="pill">🔥 Chaîne: <b>${streak}</b></span>
+      <span class="pill">🎁 Statut: <b>${S.daily.claimed ? "Réclamé" : (dailyCompleted() ? "Prêt" : "En cours")}</b></span>
+    `;
+    box.appendChild(head);
+
+    const list = document.createElement("div");
+    list.style.marginTop = "10px";
+
+    for (const t of S.daily.tasks){
+      const p = dailyProgress(t);
+      const div = document.createElement("div");
+      div.className = "card";
+      div.style.padding = "10px";
+      div.style.marginBottom = "10px";
+      div.innerHTML = `
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <b>${p.ok ? "✅" : "⬜"} ${t.title}</b>
+            <div class="muted small">${p.label}</div>
+          </div>
+          <div class="pill small">${fmt(p.cur)} / <b>${fmt(p.max)}</b></div>
+        </div>
+      `;
+      list.appendChild(div);
+    }
+    box.appendChild(list);
+
+    const btn = document.createElement("button");
+    btn.textContent = "🎁 Réclamer le contrat";
+    btn.disabled = S.daily.claimed || !dailyCompleted();
+    btn.addEventListener("click", claimDaily);
+    box.appendChild(btn);
+
+    const rb = document.createElement("button");
+    const rcost = Math.floor(60 + 18*(S.daily.serial||0));
+    rb.textContent = `🔁 Reroll le contrat (${fmt(rcost)} corks)`;
+    rb.disabled = rcost > S.corks;
+    rb.addEventListener("click", () => {
+      if (S.corks < rcost){ toast("Pas assez de corks."); return; }
+      S.corks -= rcost;
+      rollDaily();
+      toast("🔁 Contrat reroll");
+      pushLog(`🔁 Contrat reroll (coût: ${fmt(rcost)} corks)`);
+      renderAll();
+    });
+    box.appendChild(document.createElement("div")).style.height = "8px";
+    box.appendChild(rb);
+  }
+
+  function renderTalents(){
+    const box = $("talents");
+    if (!box) return;
+    box.innerHTML = "";
+
+    const head = document.createElement("div");
+    head.className = "row";
+    head.innerHTML = `
+      <span class="pill">🧠 Points : <b>${S.talentPoints}</b></span>
+      <span class="pill">🎲 Chance : <b>${(luckBonus()*100).toFixed(0)}%</b></span>
+      <span class="pill">📦 Bonus collection : <b>${Math.floor(collectorBonus()*100)}%</b></span>
+      <span class="pill">🗺️ Rep : <b>${fmt(S.reputation)}</b></span>
+    `;
+    box.appendChild(head);
+
+    const list = document.createElement("div");
+    list.style.marginTop = "10px";
+
+    for (const t of Talents){
+      const r = getTalentRank(t.id);
+      const maxed = r >= t.max;
+      const unlocked = talentUnlocked(t);
+
+      const div = document.createElement("div");
+      div.className = "card";
+      div.style.padding = "10px";
+      div.style.marginBottom = "10px";
+
+      const req = t.requires.length ? `Pré-req: ${t.requires.join(", ")}` : "Pré-req: —";
+      div.innerHTML = `
+        <div class="row" style="justify-content:space-between">
+          <div style="min-width: 280px;">
+            <b>${t.name}</b> <span class="muted small">(${r}/${t.max})</span>
+            <div class="muted small">${t.desc}</div>
+            <div class="muted small">${req}</div>
+          </div>
+          <div class="row">
+            <button ${(!unlocked || maxed || S.talentPoints<=0) ? "disabled":""} data-talent="${t.id}">
+              ${maxed ? "MAX" : (unlocked ? "+1" : "Locked")}
+            </button>
+          </div>
+        </div>
+      `;
+      list.appendChild(div);
+    }
+
+    box.appendChild(list);
+
+    box.querySelectorAll("button[data-talent]").forEach(btn => {
+      btn.addEventListener("click", () => buyTalent(btn.getAttribute("data-talent")));
+    });
+  }
+
+  function renderZones(){
+    $("map").textContent = ZoneMap;
+    const box = $("zones");
+    if (!box) return;
+    box.innerHTML = "";
+
+    for (const z of Zones){
+      const ok = zoneUnlocked(z);
+      const active = (S.zone === z.id);
+
+      const dm = z.mods.drop;
+      const dmTxt = `Drop × (Rare ${dm.rare.toFixed(2)}, Epic ${dm.epic.toFixed(2)}, Leg ${dm.legendary.toFixed(2)}, Icon ${dm.iconic.toFixed(2)})`;
+      const riskTxt = `Risque ${Math.round((z.mods.risk||0)*100)}%`;
+
+      const div = document.createElement("div");
+      div.className = "card";
+      div.style.padding = "10px";
+      div.style.marginBottom = "10px";
+      div.innerHTML = `
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <b>${active ? "✅" : (ok ? "🗺️" : "🔒")} ${z.name}</b>
+            <div class="muted small">${z.desc}</div>
+            <div class="small">${dmTxt} | ${riskTxt}</div>
+          </div>
+          <div class="row">
+            <button ${ok ? "" : "disabled"} data-zone="${z.id}">${active ? "Actuelle" : (ok ? "Voyager" : "Locked")}</button>
+          </div>
+        </div>
+      `;
+      box.appendChild(div);
+    }
+
+    box.querySelectorAll("button[data-zone]").forEach(btn => {
+      btn.addEventListener("click", () => setZone(btn.getAttribute("data-zone")));
+    });
+  }
+
+  // UI state (not saved)
+  const UI = { colScope: "owned", colRarity: "all", colSearch: "" };
+
+  function buildFullBottleList(){
+    const list = [];
+    for (const r of BottleRarities){
+      const pool = BottlePool[r.id] || [];
+      for (const name of pool){
+        list.push({ name, rarity: r, have: (S.collection[name]||0) });
+      }
+    }
+    return list;
+  }
+
+  function renderCollection(){
+    const cs = $("collectionStats");
+    const total = Object.values(S.collection).reduce((a,b)=>a+b,0);
+    const by = {};
+    for (const [name,qty] of Object.entries(S.collection)){
+      const r = rarityByItem(name).id;
+      by[r] = (by[r]||0) + qty;
+    }
+    const lines = BottleRarities.map(r => `<span class="pill">${r.emoji} ${r.label}: <b>${fmt(by[r.id]||0)}</b></span>`).join(" ");
+    cs.innerHTML = `<div class="row"><span class="pill">📦 Total: <b>${fmt(total)}</b></span>${lines}</div>`;
+
+    // Iconic showcase
+    const il = $("iconicList");
+    il.innerHTML = "";
+    for (const name of BottlePool.iconic){
+      const have = S.collection[name]||0;
+      const d = document.createElement("div");
+      d.className = "card";
+      d.style.padding = "10px";
+      d.style.marginBottom = "10px";
+      d.innerHTML = `
+        <div class="row" style="justify-content:space-between">
+          <div><b>🏛️ ${name}</b><div class="muted small">Possédé : <b>${have}</b></div></div>
+          <div class="pill small">Drop extrêmement rare</div>
+        </div>
+      `;
+      il.appendChild(d);
+    }
+
+    // Full list (owned/catalogue)
+    const listBox = $("collectionList");
+    if (listBox){
+      const scopeEl = $("colScope");
+      const rarityEl = $("colRarity");
+      const searchEl = $("colSearch");
+
+      const scope = scopeEl ? scopeEl.value : UI.colScope;
+      const rarity = rarityEl ? rarityEl.value : UI.colRarity;
+      const q = (searchEl ? searchEl.value : UI.colSearch).trim().toLowerCase();
+
+      const all = buildFullBottleList();
+
+      let filtered = all;
+      if (scope === "owned") filtered = filtered.filter(x => x.have > 0);
+      if (rarity !== "all") filtered = filtered.filter(x => x.rarity.id === rarity);
+      if (q) filtered = filtered.filter(x => x.name.toLowerCase().includes(q));
+
+      // Sort by rarity then name
+      const order = { iconic:0, legendary:1, epic:2, rare:3, uncommon:4, common:5 };
+      filtered.sort((a,b) => {
+        if (order[a.rarity.id] !== order[b.rarity.id]) return order[a.rarity.id] - order[b.rarity.id];
+        return a.name.localeCompare(b.name, "fr");
+      });
+
+      const ownedCount = all.filter(x => x.have > 0).length;
+      const totalCount = all.length;
+      const missing = totalCount - ownedCount;
+
+      listBox.innerHTML = "";
+      const head = document.createElement("div");
+      head.className = "row";
+      head.innerHTML = `
+        <span class="pill">📚 Entrées : <b>${fmt(filtered.length)}</b></span>
+        <span class="pill">✅ Possédées : <b>${fmt(ownedCount)}</b> / ${fmt(totalCount)}</span>
+        <span class="pill">⬜ Manquantes : <b>${fmt(missing)}</b></span>
+      `;
+      listBox.appendChild(head);
+
+      const list = document.createElement("div");
+      list.style.marginTop = "10px";
+
+      if (!filtered.length){
+        const d = document.createElement("div");
+        d.className = "muted";
+        d.style.marginTop = "10px";
+        d.textContent = (scope === "owned")
+          ? "Tu n’as aucune bouteille correspondant aux filtres. (Essaie 'Catalogue complet' ou farm une zone.)"
+          : "Aucune entrée ne correspond à ta recherche.";
+        list.appendChild(d);
+      } else {
+        for (const it of filtered){
+          const val = collectibleValue(it.name);
+          const valueTxt = (it.have > 0)
+            ? `Valeur : +${fmt(val.corks)} corks${val.sigils ? ` +${fmt(val.sigils)} sigils` : ""} (par bouteille)`
+            : "—";
+          const d = document.createElement("div");
+          d.className = "card";
+          d.style.padding = "10px";
+          d.style.marginBottom = "10px";
+          d.innerHTML = `
+            <div class="row" style="justify-content:space-between">
+              <div>
+                <b>${it.rarity.emoji} ${it.name}</b>
+                <div class="muted small">Rareté : ${it.rarity.label} • Possédé : <b>${fmt(it.have)}</b></div>
+                <div class="small">${valueTxt}</div>
+              </div>
+              <div class="row">
+                <span class="pill small">${it.have > 0 ? "✅" : "⬜"}</span>
+              </div>
+            </div>
+          `;
+          list.appendChild(d);
+        }
+      }
+      listBox.appendChild(list);
+    }
+
+    // Sets
+    const sets = $("setList");
+    if (sets){
+      sets.innerHTML = "";
+      const completed = CollectionSets.filter(setCompleted).length;
+
+      const head = document.createElement("div");
+      head.className = "row";
+      head.innerHTML = `
+        <span class="pill">🎴 Sets complétés : <b>${completed}</b> / ${CollectionSets.length}</span>
+        <span class="pill">⏱️ Bonus auto : <b>+${Math.round((setAutoBonus())*100)}%</b></span>
+        <span class="pill">🎁 Bonus collection : <b>+${Math.round((setCollectBonus())*100)}%</b></span>
+        <span class="pill">📣 Bonus rep : <b>+${Math.round((setRepBonus())*100)}%</b></span>
+      `;
+      sets.appendChild(head);
+
+      const list = document.createElement("div");
+      list.style.marginTop = "10px";
+      for (const s of CollectionSets){
+        const ok = setCompleted(s);
+        const got = s.items.filter(hasBottle).length;
+        const div = document.createElement("div");
+        div.className = "card";
+        div.style.padding = "10px";
+        div.style.marginBottom = "10px";
+        div.innerHTML = `
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <b>${ok ? "✅" : "⬜"} ${s.title}</b>
+              <div class="muted small">${s.desc}</div>
+              <div class="small" style="margin-top:6px">Progression : <b>${got}</b> / ${s.items.length}</div>
+              <div class="muted small" style="margin-top:6px">${s.items.map(n => `${hasBottle(n)?"✅":"⬜"} ${n}`).join("<br>")}</div>
+            </div>
+            <div class="pill small">${ok ? "Bonus actif" : "À compléter"}</div>
+          </div>
+        `;
+        list.appendChild(div);
+      }
+      sets.appendChild(list);
+    }
+
+    // Codex
+    const cdx = $("codex");
+    cdx.innerHTML = "";
+    const unlocked = LoreEntries.filter(e => S.codex[e.id]);
+    if (!unlocked.length){
+      cdx.innerHTML = `<div class="muted">Aucun lore débloqué… pour l’instant.</div>`;
+    } else {
+      for (const e of unlocked){
+        const d = document.createElement("div");
+        d.className = "card";
+        d.style.padding = "10px";
+        d.style.marginBottom = "10px";
+        d.innerHTML = `<b>📖 ${e.title}</b><div class="muted small" style="margin-top:6px">${e.text}</div>`;
+        cdx.appendChild(d);
+      }
+    }
+  }
+  function renderInventory(){
+    const box = $("inventory");
+    if (!box) return;
+    const entries = Object.entries(S.inv).sort((a,b)=>b[1]-a[1]);
+    box.innerHTML = entries.length ? "" : `<div class="muted">Inventaire vide.</div>`;
+    for (const [name, qty] of entries){
+      const d = document.createElement("div");
+      d.className = "row";
+      d.innerHTML = `<span class="pill">${name} × <b>${qty}</b></span>`;
+      box.appendChild(d);
+    }
+  }
+
+  function renderEquip(){
+    const box = $("equip");
+    if (!box) return;
+    box.innerHTML = "";
+
+    for (const slot of EquipSlots){
+      const cur = S.equip[slot];
+      const ownedInSlot = Object.keys(S.equipOwned).filter(it => {
+        const rr = Recipes.find(r => r.item === it);
+        if (rr && rr.slot === slot) return true;
+        const ss = AuctionShop.find(s => s.item === it);
+        if (ss && ss.slot === slot) return true;
+        return false;
+      });
+
+      const div = document.createElement("div");
+      div.className = "card";
+      div.style.padding = "10px";
+      div.style.marginBottom = "10px";
+
+      const options = [`<option value="">(aucun)</option>`]
+        .concat(ownedInSlot.map(it => `<option value="${it}" ${cur===it ? "selected":""}>${it}</option>`))
+        .join("");
+
+      div.innerHTML = `
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <b>${slot}</b>
+            <div class="muted small">Équipé : <b>${cur || "—"}</b></div>
+          </div>
+          <div class="row">
+            <select data-equip="${slot}">
+              ${options}
+            </select>
+          </div>
+        </div>
+      `;
+      box.appendChild(div);
+    }
+
+    box.querySelectorAll("select[data-equip]").forEach(sel => {
+      sel.addEventListener("change", () => {
+        const slot = sel.getAttribute("data-equip");
+        const val = sel.value || "";
+        equipItem(slot, val ? val : null);
+      });
+    });
+  }
+
+  function renderCraft(){
+    const box = $("craft");
+    if (!box) return;
+    box.innerHTML = "";
+
+    for (const r of Recipes){
+      const owned = !!S.equipOwned[r.item];
+
+      let can = true;
+      const reqTxt = [];
+      for (const [it,qty] of Object.entries(r.req)){
+        if (it === "Sceau (Sigil)"){
+          reqTxt.push(`${qty}× 🔱 Sigil`);
+          if (S.sigils < qty) can = false;
+        } else if (it === "Cuvée Iconique"){
+          reqTxt.push(`${qty}× 🏛️ Token iconique`);
+          if (!hasItem("Cuvée Iconique", qty)) can = false;
+        } else {
+          reqTxt.push(`${qty}× ${it}`);
+          if (!hasItem(it, qty)) can = false;
+        }
+      }
+
+      const div = document.createElement("div");
+      div.className = "card";
+      div.style.padding = "10px";
+      div.style.marginBottom = "10px";
+      div.innerHTML = `
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <b>${r.name}</b> <span class="muted small">(${r.slot})</span>
+            <div class="muted small">${r.desc}</div>
+            <div class="small">🧾 Req : ${reqTxt.join(", ")}</div>
+          </div>
+          <div class="row">
+            <button ${owned ? "disabled": (can ? "" : "disabled")} data-craft="${r.id}">
+              ${owned ? "Déjà" : (can ? "Fabriquer" : "Manque…")}
+            </button>
+          </div>
+        </div>
+      `;
+      box.appendChild(div);
+    }
+
+    box.querySelectorAll("button[data-craft]").forEach(b => {
+      b.addEventListener("click", () => craftRecipe(b.getAttribute("data-craft")));
+    });
+  }
+
+  function renderAuction(){
+    const box = $("auction");
+    if (!box) return;
+    box.innerHTML = "";
+
+    const head = document.createElement("div");
+    head.className = "row";
+    head.innerHTML = `
+      <span class="pill">🧷 Corks : <b>${fmt(S.corks)}</b></span>
+      <span class="pill">🔱 Sigils : <b>${fmt(S.sigils)}</b></span>
+      <span class="pill">📣 Réputation : <b>${fmt(S.reputation)}</b></span>
+      <span class="pill small">Soft-pity iconic: <b>${Math.floor(S.pity.iconic)}</b></span>
+    `;
+    box.appendChild(head);
+
+    const items = Object.entries(S.collection).sort((a,b) => {
+      const ra = rarityByItem(a[0]).id;
+      const rb = rarityByItem(b[0]).id;
+      const order = { iconic:0, legendary:1, epic:2, rare:3, uncommon:4, common:5 };
+      if (order[ra] !== order[rb]) return order[ra]-order[rb];
+      return b[1]-a[1];
+    });
+
+    const list = document.createElement("div");
+    list.style.marginTop = "10px";
+    if (!items.length){
+      list.innerHTML = `<div class="muted">Pas encore de bouteilles “collection”. Farm la zone et clique. 🥂</div>`;
+    } else {
+      for (const [name, qty] of items){
+        const { r, corks, sigils } = collectibleValue(name);
+        const div = document.createElement("div");
+        div.className = "card";
+        div.style.padding = "10px";
+        div.style.marginBottom = "10px";
+        const sell1 = `Vendre 1 (+${fmt(corks)}C${sigils?` +${sigils}S`:``})`;
+        const sellAll = `Vendre tout (+${fmt(corks*qty)}C${sigils?` +${sigils*qty}S`:``})`;
+        div.innerHTML = `
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <b>${r.emoji} ${name}</b>
+              <div class="muted small">Rareté : ${r.label} | Qté : <b>${qty}</b></div>
+            </div>
+            <div class="row">
+              <button data-sell="${name}" data-q="1">${sell1}</button>
+              <button data-sell="${name}" data-q="${qty}">${sellAll}</button>
+            </div>
+          </div>
+        `;
+        list.appendChild(div);
+      }
+    }
+    box.appendChild(list);
+
+    const hr = document.createElement("div");
+    hr.className = "hr";
+    box.appendChild(hr);
+
+    const shop = document.createElement("div");
+    shop.innerHTML = `<h4>🛍️ Boutique (Maison des Enchères)</h4><div class="muted small">Achète des équipements très puissants avec Sigils (et Corks).</div>`;
+    box.appendChild(shop);
+
+    for (const it of AuctionShop){
+      const owned = !!S.equipOwned[it.item];
+      const can = (S.sigils >= (it.cost.sigils||0)) && (S.corks >= (it.cost.corks||0));
+      const div = document.createElement("div");
+      div.className = "card";
+      div.style.padding = "10px";
+      div.style.marginBottom = "10px";
+      div.innerHTML = `
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <b>${it.name}</b> <span class="muted small">(${it.slot})</span>
+            <div class="muted small">${it.desc}</div>
+            <div class="small">Coût : 🔱 <b>${fmt(it.cost.sigils||0)}</b> + 🧷 <b>${fmt(it.cost.corks||0)}</b></div>
+          </div>
+          <div class="row">
+            <button ${owned ? "disabled": (can ? "" : "disabled")} data-shop="${it.id}">${owned ? "Possédé" : (can ? "Acheter" : "Manque…")}</button>
+          </div>
+        </div>
+      `;
+      box.appendChild(div);
+    }
+
+    box.querySelectorAll("button[data-sell]").forEach(btn => {
+      btn.addEventListener("click", () => sellCollectible(btn.getAttribute("data-sell"), Number(btn.getAttribute("data-q"))));
+    });
+    box.querySelectorAll("button[data-shop]").forEach(btn => {
+      btn.addEventListener("click", () => buyAuctionShop(btn.getAttribute("data-shop")));
+    });
+  }
+
+  function renderPrestige(){
+    const box = $("prestige");
+    if (!box) return;
+    box.innerHTML = "";
+
+    const est = prestigeEstimate();
+    const can = canPrestige();
+
+    const info = document.createElement("div");
+    info.className = "row";
+    info.innerHTML = `
+      <span class="pill">💠 Essence : <b>${fmt(S.prestige.essence)}</b></span>
+      <span class="pill">♻️ Prestiges : <b>${S.prestige.times}</b></span>
+      <span class="pill">📦 Essence possible : <b>${est}</b></span>
+      <span class="pill">📈 Mult base Essence : <b>${(1 + S.prestige.essence*0.05).toFixed(2)}×</b></span>
+    `;
+    box.appendChild(info);
+
+    const expl = document.createElement("div");
+    expl.style.marginTop = "10px";
+    expl.className = "muted small";
+    expl.innerHTML = `
+      Condition : <b>niveau ≥ 10</b> + suffisamment de progression dans la run.<br>
+      Formule : Essence ≈ √(bouteilles gagnées / 50 000) × (1 + talents).<br>
+      Tu gardes : Essence, talents, équipements, succès, collection, codex.
+    `;
+    box.appendChild(expl);
+
+    const btn = document.createElement("button");
+    btn.style.marginTop = "10px";
+    btn.textContent = can ? `♻️ Distiller l’Essence (+${est})` : "♻️ Prestige (indisponible)";
+    btn.disabled = !can;
+    btn.addEventListener("click", () => {
+      const ok = confirm(`Prestige maintenant ? Tu gagnes +${est} Essence et reset la run.`);
+      if (ok) doPrestige();
+    });
+    box.appendChild(btn);
+
+    const rb = document.createElement("button");
+    const rcost = Math.floor(60 + 18*(S.daily.serial||0));
+    rb.textContent = `🔁 Reroll le contrat (${fmt(rcost)} corks)`;
+    rb.disabled = rcost > S.corks;
+    rb.addEventListener("click", () => {
+      if (S.corks < rcost){ toast("Pas assez de corks."); return; }
+      S.corks -= rcost;
+      rollDaily();
+      toast("🔁 Contrat reroll");
+      pushLog(`🔁 Contrat reroll (coût: ${fmt(rcost)} corks)`);
+      renderAll();
+    });
+    box.appendChild(document.createElement("div")).style.height = "8px";
+    box.appendChild(rb);
+  }
+
+  function renderStats(){
+    const box = $("stats");
+    if (!box) return;
+    const play = Math.floor(S.stats.timePlayedSec);
+    const h = Math.floor(play/3600);
+    const m = Math.floor((play%3600)/60);
+    const sec = play%60;
+
+    box.innerHTML = `
+      <div class="row">
+        <span class="pill">📊 Total bouteilles gagnées : <b>${fmt(S.stats.totalBottlesEarned)}</b></span>
+        <span class="pill">🏁 Bouteilles (run) : <b>${fmt(S.stats.runBottlesEarned)}</b></span>
+        <span class="pill">🖱️ Clics : <b>${fmt(S.stats.totalClicks)}</b></span>
+        <span class="pill">🛠️ Upgrades achetés : <b>${fmt(S.stats.totalUpgradesBought)}</b></span>
+        <span class="pill">👹 Boss vaincus : <b>${fmt(S.stats.bossesDefeated)}</b></span>
+        <span class="pill">🎁 Collection : <b>${fmt(S.stats.collectiblesFound)}</b></span>
+        <span class="pill">👑 Légendaires : <b>${fmt(S.stats.legendariesFound)}</b></span>
+        <span class="pill">🏛️ Iconiques : <b>${fmt(S.stats.iconicsFound)}</b></span>
+        <span class="pill">⏳ Temps joué : <b>${h}h ${m}m ${sec}s</b></span>
+      </div>
+      <div style="height:10px"></div>
+      <div class="muted small">
+        Astuce : Le Salon (rep) et les Catacombes (essence) sont les meilleurs spots pour les légendaires/iconiques.
+      </div>
+    `;
+  
+// Simulator wiring (5 minutes)
+const btn = $("simRun");
+if (btn && !btn._wired){
+  btn._wired = true;
+  btn.addEventListener("click", () => {
+    const cps = Math.max(0, parseFloat($("simClicks")?.value || "0"));
+    const m2 = mults();
+    const baseClick2 = (1 + S.upgrades.click*0.10) * (1 + S.essence*0.05);
+    const baseSec2   = (1 + S.upgrades.auto*0.10) * (1 + S.essence*0.05);
+    const perClick = baseClick2 * m2.clickMult;
+    const perSec = baseSec2 * m2.secMult;
+    const secs = 300;
+    const est = perSec*secs + perClick*cps*secs;
+    const out = $("simOut");
+    if (out) out.textContent = `≈ ${fmt(est)} bouteilles (5 min)`;
+  });
+}
+  }
+
+  function renderAchievements(){
+    const box = $("achievements");
+    if (!box) return;
+    box.innerHTML = "";
+    for (const a of Ach){
+      const got = !!S.achievements[a.id];
+      const d = document.createElement("div");
+      d.className = "card";
+      d.style.padding = "10px";
+      d.style.marginBottom = "10px";
+      d.innerHTML = `
+        <div><b>${got ? "✅" : "⬜"} ${a.name}</b></div>
+        <div class="muted small">${a.desc}</div>
+      `;
+      box.appendChild(d);
+    }
+  }
+
+
+  function renderStory(){
+    checkStory();
+    const chBox = $("chapters");
+    const npcBox = $("npcs");
+    const objBox = $("storyObjectives");
+    const best = $("bestiary");
+
+    if (chBox){
+      chBox.innerHTML = "";
+      const unlockedIds = Object.keys(S.story.chapters || {}).filter(k => S.story.chapters[k]);
+      const total = StoryChapters.length;
+      const done = unlockedIds.length;
+
+      const head = document.createElement("div");
+      head.className = "row";
+      head.innerHTML = `
+        <span class="pill">📚 Chapitres : <b>${done}</b> / ${total}</span>
+        <span class="pill">🧠 Points talents : <b>${fmt(S.talentPoints)}</b></span>
+        <span class="pill">📣 Rep : <b>${fmt(S.reputation)}</b></span>
+      `;
+      chBox.appendChild(head);
+
+      const list = document.createElement("div");
+      list.style.marginTop = "10px";
+
+      for (const c of StoryChapters){
+        const ok = !!(S.story.chapters && S.story.chapters[c.id]);
+        const div = document.createElement("div");
+        div.className = "card";
+        div.style.padding = "10px";
+        div.style.marginBottom = "10px";
+        div.innerHTML = `
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <b>${ok ? "✅" : "⬜"} ${c.title}</b>
+              <div class="muted small">${c.text}</div>
+            </div>
+            <div class="pill small">${ok ? "Débloqué" : "À venir"}</div>
+          </div>
+        `;
+        list.appendChild(div);
+      }
+      chBox.appendChild(list);
+    }
+
+    if (npcBox){
+      npcBox.innerHTML = "";
+      const head = document.createElement("div");
+      head.className = "row";
+      head.innerHTML = `
+        <span class="pill">Chef de cave: <b>${fmt(npcAffinity("cellarmaster"))}</b></span>
+        <span class="pill">Archiviste: <b>${fmt(npcAffinity("archivist"))}</b></span>
+        <span class="pill">Importateur: <b>${fmt(npcAffinity("importer"))}</b></span>
+        <span class="pill">Contrebandier: <b>${fmt(npcAffinity("smuggler"))}</b></span>
+      `;
+      npcBox.appendChild(head);
+
+      const list = document.createElement("div");
+      list.style.marginTop = "10px";
+
+      for (const n of NPCs){
+        const a = npcAffinity(n.id);
+        const p1 = n.perks[0], p2 = n.perks[1], p3 = n.perks[2];
+
+        const div = document.createElement("div");
+        div.className = "card";
+        div.style.padding = "10px";
+        div.style.marginBottom = "10px";
+
+        const next = (a < p1.at) ? p1 :
+                     (a < p2.at) ? p2 :
+                     (a < p3.at) ? p3 : null;
+
+        const prog = next ? Math.min(1, a / next.at) : 1;
+        const barW = 18;
+        const fill = Math.round(barW * prog);
+        const bar = "█".repeat(fill) + "░".repeat(barW-fill);
+
+        const perkLines = n.perks.map(p => `${a>=p.at ? "✅" : "⬜"} (${p.at}) ${p.text}`).join("<br>");
+
+        div.innerHTML = `
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <b>🧑 ${n.name}</b>
+              <div class="muted small">${n.desc}</div>
+              <div class="small" style="margin-top:6px">Affinité : <b>${fmt(a)}</b> &nbsp; <span class="muted">${bar}</span></div>
+            </div>
+            <div class="pill small">${next ? `Prochain perk à ${next.at}` : "Perks max"}</div>
+          </div>
+          <div class="hr"></div>
+          <div class="small">${perkLines}</div>
+        `;
+        list.appendChild(div);
+      }
+      npcBox.appendChild(list);
+    }
+
+    if (objBox){
+      objBox.innerHTML = "";
+      if (!S.story.objectivesUnlocked){
+        objBox.innerHTML = `<div class="muted">Les objectifs de lore se débloquent au chapitre “L'art de distiller l'Essence”.</div>`;
+      } else {
+        if (!S.story.objectives || !S.story.objectives.length){
+          maybeAddStoryObjective();
+          maybeAddStoryObjective();
+        }
+
+        const list = document.createElement("div");
+        for (const o of (S.story.objectives||[])){
+          const st = objectiveState(o);
+          if (!st.tpl) continue;
+
+          const div = document.createElement("div");
+          div.className = "card";
+          div.style.padding = "10px";
+          div.style.marginBottom = "10px";
+
+          const ok = st.ok;
+          const claimed = !!o.claimed;
+
+          div.innerHTML = `
+            <div class="row" style="justify-content:space-between">
+              <div>
+                <b>${claimed ? "✅" : (ok ? "🟩" : "⬜")} ${st.title}</b>
+                <div class="muted small">Objectif narratif</div>
+              </div>
+              <div class="row">
+                <button ${(!ok || claimed) ? "disabled":""} data-claim="${o.id}">${claimed ? "Réclamé" : (ok ? "Réclamer" : "En cours")}</button>
+              </div>
+            </div>
+          `;
+          list.appendChild(div);
+        }
+        objBox.appendChild(list);
+
+        objBox.querySelectorAll("button[data-claim]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-claim");
+            const obj = (S.story.objectives||[]).find(x => x.id === id);
+            const tpl = storyObjectiveTemplates().find(t => t.id === id);
+            if (!obj || !tpl) return;
+            if (obj.claimed) return;
+            if (!tpl.test(S)){ toast("Pas encore."); return; }
+            obj.claimed = true;
+            tpl.reward(S);
+            toast("📌 Objectif lore réclamé");
+            renderAll();
+          });
+        });
+      }
+    }
+  
+
+if (best){
+  best.innerHTML = "";
+  const head = document.createElement("div");
+  head.className = "row";
+  head.innerHTML = `<span class="pill">Niveau: <b>${fmt(S.level)}</b></span><span class="pill">Relique équipée: <b>${S.equip["Relique"]||"—"}</b></span>`;
+  best.appendChild(head);
+
+  const list = document.createElement("div");
+  list.style.marginTop = "10px";
+  for (const b of Bosses){
+    const meta = bossMeta(b.id);
+    const unlocked = S.level >= 12;
+    const div = document.createElement("div");
+    div.className = "card";
+    div.style.padding = "10px";
+    div.style.marginBottom = "10px";
+    const phases = (meta && meta.phases) ? meta.phases.map(p => `• à ${(p.at*100).toFixed(0)}% : <b>${p.name}</b> (${p.mod.toFixed(2)}×)`).join("<br>") : "—";
+    const loot = (b.loot||[]).map(x => `<span class="pill small">🎁 ${x}</span>`).join(" ");
+    div.innerHTML = `
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <b>${unlocked ? "✅" : "⬜"} ${b.name}</b>
+          <div class="muted small">${meta ? meta.title : ""}</div>
+          <div class="small" style="margin-top:6px">${meta ? meta.lore : ""}</div>
+          <div class="muted small" style="margin-top:6px">${phases}</div>
+          <div style="margin-top:6px">${loot}</div>
+        </div>
+        <div class="pill small">${b.id}</div>
+      </div>
+    `;
+    list.appendChild(div);
+  }
+  best.appendChild(list);
+}
+
+  }
+
+  function corksMarketMod(){
+  return 1 + Math.max(-0.15, Math.min(0.20, (S.world.market*0.03) - (S.world.rumor*0.02)));
+}
+function repRumorMod(){
+  return (1 - Math.min(0.20, S.world.rumor*0.03));
+}
+
+function conseqCost(kind){
+  S.worldCosts = S.worldCosts || { cleanse:0, calm:0, invest:0 };
+  if (kind==="cleanse") return Math.floor(240 * Math.pow(1.35, S.worldCosts.cleanse));
+  if (kind==="calm")    return Math.floor(2 * Math.pow(1.25, S.worldCosts.calm));
+  if (kind==="invest")  return Math.floor(300 * Math.pow(1.30, S.worldCosts.invest));
+  return 0;
+}
+
+function renderConsequences(){
+  const st = $("conseqState");
+  const ef = $("conseqEffects");
+  const ac = $("conseqActions");
+  const un = $("conseqUnlocks");
+  if (!st || !ef || !ac || !un) return;
+
+  const market = S.world.market||0;
+  const rumor  = S.world.rumor||0;
+  const curse  = S.world.curse||0;
+
+  const corkMod = corksMarketMod();
+  const repMod  = repRumorMod();
+
+  st.innerHTML = `
+    <div class="row">
+      <span class="pill">🤝 Marché: <b>${fmt(market)}</b></span>
+      <span class="pill">🗞️ Rumeur: <b>${fmt(rumor)}</b></span>
+      <span class="pill">🕯️ Malédiction: <b>${fmt(curse)}</b></span>
+    </div>
+  `;
+
+  ef.innerHTML = `
+    <div class="card" style="padding:12px">
+      <b>Marché & Rumeur → Corks</b>
+      <div class="muted small" style="margin-top:6px">
+        Les corks gagnés (ventes/contrats/loot) sont multipliés par :<br>
+        <code>1 + clamp(marché×0.03 − rumeur×0.02, −0.15..+0.20)</code>
+      </div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <span class="pill">Multiplicateur corks: <b>${corkMod.toFixed(2)}×</b></span>
+        <span class="pill">Impact max: <b>−15% à +20%</b></span>
+      </div>
+      <div class="hr"></div>
+      <b>Rumeur → Réputation</b>
+      <div class="muted small" style="margin-top:6px">
+        Les gains de réputation sont réduits par :<br>
+        <code>mult = 1 − min(0.20, rumeur×0.03)</code>
+      </div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <span class="pill">Multiplicateur rep: <b>${repMod.toFixed(2)}×</b></span>
+        <span class="pill">Pénalité max: <b>−20%</b></span>
+      </div>
+      <div class="hr"></div>
+      <b>Malédiction → Catacombes</b>
+      <div class="muted small" style="margin-top:6px">
+        Dans les Catacombes, tu gagnes un bonus direct sur les drops de collection :<br>
+        <code>+ (malédiction × 1%)</code> sur la probabilité finale.
+      </div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <span class="pill">Bonus drop catacombes: <b>+${(curse*1).toFixed(0)}%</b></span>
+      </div>
+    </div>
+  `;
+
+  const costCleanse = conseqCost("cleanse");
+  const costCalm = conseqCost("calm");
+  const costInvest = conseqCost("invest");
+
+  ac.innerHTML = `
+    <div class="row" style="gap:10px; flex-wrap:wrap">
+      <button id="btnCleanse">🧼 Purger 1 Rumeur (${fmt(costCleanse)} corks)</button>
+      <button id="btnCalm">🕯️ Apaiser 1 Malédiction (${fmt(costCalm)} sigils)</button>
+      <button id="btnInvest">🤝 Investir +1 Marché (${fmt(costInvest)} corks)</button>
+    </div>
+    <div class="muted small" style="margin-top:8px">
+      Astuce: si tu veux jouer “sale” (corks rapides), accepte la rumeur — mais sache que la rep deviendra plus lente.
+    </div>
+  `;
+
+  $("btnCleanse")?.addEventListener("click", ()=>{
+    if ((S.corks||0) < costCleanse) return toast("Pas assez de corks.");
+    if (rumor<=0) return toast("Rumeur déjà à 0.");
+    S.corks -= costCleanse;
+    S.world.rumor = Math.max(0, rumor-1);
+    S.worldCosts.cleanse = (S.worldCosts?.cleanse||0)+1;
+    pushLog("🧼 Tu purges une rumeur. Le marché respire.");
+    renderAll();
+  });
+
+  $("btnCalm")?.addEventListener("click", ()=>{
+    if ((S.sigils||0) < costCalm) return toast("Pas assez de sigils.");
+    if (curse<=0) return toast("Pas de malédiction à apaiser.");
+    S.sigils -= costCalm;
+    S.world.curse = Math.max(0, curse-1);
+    S.world.market += 1; // small reward for being clean
+    S.worldCosts.calm = (S.worldCosts?.calm||0)+1;
+    pushLog("🕯️ Le calme revient. (+Marché)");
+    renderAll();
+  });
+
+  $("btnInvest")?.addEventListener("click", ()=>{
+    if ((S.corks||0) < costInvest) return toast("Pas assez de corks.");
+    S.corks -= costInvest;
+    S.world.market += 1;
+    S.worldCosts.invest = (S.worldCosts?.invest||0)+1;
+    pushLog("🤝 Tu investis dans le réseau. Le Marché monte.");
+    renderAll();
+  });
+
+  un.innerHTML = `
+    <div class="card" style="padding:12px">
+      <div class="muted small">Déblocages liés aux variables persistantes :</div>
+      <div style="height:10px"></div>
+      <div class="small">✅ <b>Chaînes d’events</b> : biaisées selon Marché/Rumeur.</div>
+      <div class="small">🔓 <b>Catacombes II</b> : niveau 20 + Malédiction ≥ 3.</div>
+      <div class="muted small" style="margin-top:8px">
+        Catacombes II = plus de collection (×1.35), mais c’est “plus bas” : assume tes choix.
+      </div>
+    </div>
+  `;
+}
+
+function renderAll(){
+    renderStatsBar();
+    renderLog();
+    renderBossButton();
+    renderUpgrades();
+    renderDaily();
+    renderQuests();
+    renderTalents();
+    renderZones();
+    renderStory();
+    renderCollection();
+    renderConsequences();
+    renderInventory();
+    renderEquip();
+    renderCraft();
+    renderAuction();
+    renderPrestige();
+    renderStats();
+    renderAchievements();
+    $("statTP").textContent = String(S.talentPoints);
+  }
+
+  // ---------- Save / Load ----------
+  function migrate(data){
+    if (!data || typeof data !== "object") return null;
+    data.version = data.version || VERSION;
+
+    data.paused = !!data.paused;
+    data.bottles = data.bottles || 0;
+    data.perClick = data.perClick || 1;
+    data.perSec = data.perSec || 0;
+    data.corks = data.corks || 0;
+    data.corksPerSec = data.corksPerSec || 0;
+    data.sigils = data.sigils || 0;
+    data.reputation = data.reputation || 0;
+
+    data.xp = data.xp || 0;
+    data.level = data.level || 1;
+    data.xpNext = data.xpNext || 25;
+
+    data.inv = data.inv || {};
+    data.upgrades = data.upgrades || {};
+    data.achievements = data.achievements || {};
+    data.quests = data.quests || [];
+    data.questsDone = data.questsDone || 0;
+    data.flags = data.flags || {};
+    data.talents = data.talents || {};
+    data.talentPoints = data.talentPoints || 0;
+
+    data.equipOwned = data.equipOwned || {};
+    data.equip = data.equip || { "Charme": null, "Gants": null, "Engrenage": null };
+
+    data.prestige = data.prestige || { essence: 0, times: 0 };
+    data.daily = data.daily || { date:"", tasks:[], claimed:false, streak:0, serial:0 };
+    data.daily.serial = data.daily.serial || 0;
+
+    data.boss = data.boss || { unlocked:false, available:false, active:false, id:null, hp:0, hpMax:0, endsAt:0, lastSpawnLevel:0, bossTimeBonus:0, phaseNote:"" };
+
+    data.zone = data.zone || "z_entry";
+    data.collection = data.collection || {};
+    data.codex = data.codex || {};
+    data.story = data.story || { chapters:{}, objectives:[], objectivesUnlocked:false };
+    data.story.chapters = data.story.chapters || {};
+    data.story.objectives = data.story.objectives || [];
+    data.story.objectivesUnlocked = !!data.story.objectivesUnlocked;
+    data.npcs = data.npcs || { cellarmaster:0, archivist:0, importer:0, smuggler:0 };
+    data.pity = data.pity || { legendary:0, iconic:0 };
+    data.modal = data.modal || { active:false };
+
+    data.stats = data.stats || {
+      totalBottlesEarned: 0,
+      runBottlesEarned: 0,
+      totalClicks: 0,
+      totalUpgradesBought: 0,
+      bossesDefeated: 0,
+      bestBottlesRun: 0,
+      timePlayedSec: 0,
+      startedAt: Date.now(),
+      collectiblesFound: 0,
+      iconicsFound: 0,
+      legendariesFound: 0
+    };
+
+    data.stats.collectiblesFound = data.stats.collectiblesFound || 0;
+    data.stats.iconicsFound = data.stats.iconicsFound || 0;
+    data.stats.legendariesFound = data.stats.legendariesFound || 0;
+
+    data.log = data.log || [];
+    data.lastTick = data.lastTick || Date.now();
+    data.lastSave = data.lastSave || Date.now();
+
+    return data;
+  }
+
+  function save(){
+    S.lastSave = Date.now();
+    localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+    toast("💾 Sauvegardé");
+  }
+
+  function offlineCapSeconds(){
+    const base = 6*3600 + (S.flags.offlineCapPlus ? 6*3600 : 0);
+    const talent = getTalentRank("t_offline") * 3600;
+    return base + talent;
+  }
+
+  function applyOfflineProgress(){
+    const now = Date.now();
+    const last = S.lastSave || now;
+    const deltaSec = Math.max(0, Math.floor((now - last)/1000));
+    const used = Math.min(deltaSec, offlineCapSeconds());
+    if (used > 8){
+      const { secMult } = mults();
+      const gain = S.perSec * used * secMult;
+      gainBottles(gain, "offline");
+
+      const corksGain = S.corksPerSec * used;
+      gainCorks(corksGain);
+
+      const attempts = Math.min(12, Math.floor(used / 900));
+      for (let i=0;i<attempts;i++){
+        if (Math.random() < 0.28) tryCollectibleDrop(0.55);
+      }
+
+      pushLog(`🌙 Hors-ligne: +${fmt(gain)} bouteilles, +${fmt(corksGain)} corks (${used}s)`);
+    }
+    S.lastTick = now;
+  }
+
+  function load(){
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    try{
+      const data = migrate(JSON.parse(raw));
+      if (!data) return false;
+      Object.assign(S, data);
+      applyOfflineProgress();
+      pushLog("🔄 Save chargé.");
+      return true;
+    }catch(e){
+      console.warn(e);
+      return false;
+    }
+  }
+
+  // ---------- Game Loop ----------
+  function tick(){
+    const now = Date.now();
+    const dt = (now - (S.lastTick || now)) / 1000;
+    S.lastTick = now;
+
+    if (S.paused) return;
+
+    S.stats.timePlayedSec += dt;
+
+    if (S.perSec > 0){
+      const { secMult } = mults();
+      gainBottles(S.perSec * dt * secMult, "sec");
+      if (!modalActive() && Math.random() < 0.020 * dt){
+        tryCollectibleDrop(0.55);
+      }
+    }
+
+    if (S.corksPerSec > 0) gainCorks(S.corksPerSec * dt);
+
+    if (S.boss.active && now >= S.boss.endsAt) failBoss();
+
+    ensureDaily();
+    tryEvent();
+    renderStatsBar();
+  }
+
+  // ---------- Buttons ----------
+  $("btnClick").addEventListener("click", () => {
+    S.stats.totalClicks += 1;
+
+    if (S.boss.active){
+      const { clickMult } = mults();
+      attackBoss(S.perClick * clickMult);
+      gainXP(0.5);
+    } else {
+      const { clickMult } = mults();
+      gainBottles(S.perClick * clickMult, "click");
+      gainXP(1);
+
+      const baseP = 0.014;
+      if (Math.random() < baseP + luckBonus()){
+        const loot = rollLoot();
+        if (loot.length){
+          for (const it of loot) addItem(it, 1);
+          toast("🎁 Trouvaille !");
+          pushLog(`🎁 En fouillant, tu trouves: ${loot.join(", ")}`);
+        }
+      }
+
+      tryCollectibleDrop(1.0);
+    }
+
+    checkAchievements();
+    renderAll();
+  });
+
+  $("btnBigClick").addEventListener("click", () => {
+    const cd = $("btnBigClick").dataset.cd ? Number($("btnBigClick").dataset.cd) : 0;
+    const now = Date.now();
+    if (now < cd){ toast("Recharge…"); return; }
+
+    const { clickMult } = mults();
+    const burst = Math.floor(S.perClick * (9 + Math.random()*7) * clickMult);
+
+    if (S.boss.active){
+      attackBoss(burst * 1.2);
+      pushLog(`💥 Coup de main sur le boss ! (-${fmt(burst)} HP)`);
+      if (Math.random() < 0.45) tryCollectibleDrop(2.1);
+    } else {
+      gainBottles(burst, "click");
+      pushLog(`💥 Coup de main: +${fmt(burst)} bouteilles`);
+      if (Math.random() < 0.55) tryCollectibleDrop(2.2);
+    }
+    gainXP(6);
+
+    $("btnBigClick").dataset.cd = String(now + 12000);
+    renderAll();
+  });
+
+  $("btnBoss").addEventListener("click", () => {
+    if (S.boss.active){ toast("Boss déjà actif."); return; }
+    if (S.boss.available){ startBoss(); return; }
+    toast("Aucun boss dispo pour l’instant.");
+  });
+
+  $("btnZoneQuick").addEventListener("click", () => {
+    const btn = Array.from(document.querySelectorAll(".tabbtn")).find(b => b.textContent==="Zones");
+    if (btn) btn.click();
+  });
+
+  $("btnPause").addEventListener("click", () => {
+    S.paused = !S.paused;
+    pushLog(S.paused ? "⏸️ Pause." : "▶️ Reprise.");
+    $("btnPause").textContent = S.paused ? "▶️ Reprendre" : "⏸️ Pause";
+    renderAll();
+  });
+
+  $("btnNewQuest").addEventListener("click", newQuest);
+  $("btnRerollQuest").addEventListener("click", rerollQuest);
+  $("btnSave").addEventListener("click", save);
+
+  $("btnExport").addEventListener("click", () => {
+    $("io").value = JSON.stringify(S, null, 2);
+    toast("📦 Export prêt");
+  });
+
+  $("btnImport").addEventListener("click", () => {
+    const txt = $("io").value.trim();
+    if (!txt){ toast("Colle un JSON d’abord."); return; }
+    try{
+      const data = migrate(JSON.parse(txt));
+      if (!data) { toast("Import invalide."); return; }
+      Object.assign(S, data);
+      S.lastTick = Date.now();
+      save();
+      pushLog("📥 Import effectué.");
+      renderAll();
+    }catch(e){
+      toast("JSON invalide.");
+    }
+  });
+
+  $("btnReset").addEventListener("click", () => {
+    const ok = confirm("Reset complet ? (tu perds la sauvegarde)");
+    if (!ok) return;
+    localStorage.removeItem(SAVE_KEY);
+    location.reload();
+  });
+
+  // Collection UI wiring
+  function renderCollectionUI(){
+    // handled via renderAll() that calls renderCollection
+  }
+
+  // ---------- Boot ----------
+  initTabs();
+  // Collection filters wiring (once)
+  const _scopeEl = $("colScope");
+  const _rarityEl = $("colRarity");
+  const _searchEl = $("colSearch");
+  if (_scopeEl) _scopeEl.addEventListener("change", renderAll);
+  if (_rarityEl) _rarityEl.addEventListener("change", renderAll);
+  if (_searchEl) _searchEl.addEventListener("input", () => { renderAll(); });
+
+
+
+  const loaded = load();
+  if (!loaded){
+    rollDaily();
+    ensureDaily();
+  } else {
+    ensureDaily();
+  }
+
+  // Validate zone
+  const current = Zones.find(z => z.id === S.zone);
+  if (!current || !zoneUnlocked(current)) S.zone = "z_entry";
+  $("pillZone").textContent = zoneObj().name;
+  unlockLore(zoneObj().loreId);
+
+  renderBossButton();
+  renderAll();
+
+  setInterval(tick, 120);
+  setInterval(() => save(), 10000);
+
+})();
+</script>
+
+<script>
+// SECOND SCRIPT BLOCK to avoid extremely long single function rewrite collisions.
+// We hook into the first IIFE by storing state on window.
+</script>
+
+<script>
+(() => {
+  // This block patches in the missing functions cleanly by rebuilding the app if the first block didn't.
+  // If the first IIFE ran partially, we simply bail.
+  if (window.__CELLAR_READY__) return;
+  window.__CELLAR_READY__ = true;
+
+  // Full game code already exists in the first block. In some browsers, gigantic inline scripts can exceed parsing limits.
+  // So we keep the first block as the real one and this as a no-op safeguard.
+})();
+</script>
+
+<script>
+// NOTE: The functional game logic is entirely contained in the first script block.
+// The extra blocks are harmless and keep GitHub Pages preview stable.
+</script>
+
+</body>
+</html>
